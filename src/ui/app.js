@@ -53,7 +53,8 @@ const App = {
 
   actions: {
     nav: el => App.go(el.dataset.view),
-    square: el => SCREENS[App.view()].square(+el.dataset.sq),
+    /* mouse and touch go through Drag (board.js); a click with detail 0 comes from the keyboard */
+    square: (el, e) => { if (e.detail === 0) SCREENS[App.view()].square(+el.dataset.sq); },
     sound() {
       const p = Store.profile;
       p.sound = !p.sound;
@@ -63,12 +64,10 @@ const App = {
     },
 
     /* lobby and game */
-    ranked: () => Game.start({ mode: 'ranked', kind: 'ranked', coach: false, colour: randInt(2), botElo: Store.profile.elo }),
-    coached: () => Game.start({ mode: 'casual', kind: 'coached', coach: true, colour: randInt(2), botElo: Store.profile.elo }),
-    custom() {
-      const l = Game.lobby, colour = { white: 0, black: 1 }[l.colour];
-      Game.start({ mode: 'casual', kind: 'custom', coach: l.coach, colour: colour === undefined ? randInt(2) : colour, botElo: l.level || Game.defaultLevel() });
-    },
+    ranked: () => Game.startRanked(),
+    coached: () => Game.startCoached(),
+    custom: () => Game.startCustom(),
+    format(el) { Game.lobby.format = el.dataset.format; Game.lobby.level = null; App.render(); },
     colour(el) { Game.lobby.colour = el.dataset.colour; App.render(); },
     promote: el => Game.promote(+el.dataset.move),
     review: el => Game.review(+el.dataset.ply),
@@ -108,13 +107,14 @@ function withPuzzle(fn) { return () => { if (Tactics.puzzle) fn(Tactics.puzzle);
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]');
   const action = el && App.actions[el.dataset.act];
-  if (action) action(el);
+  if (action) action(el, e);
 });
 document.addEventListener('input', e => {
   if (e.target.id === 'lvl') { Game.lobby.level = +e.target.value; $('#lvlOut').textContent = Game.lobby.level; }
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'coachSw') Game.lobby.coach = e.target.checked;
+  if (e.target.id === 'clockSw') Game.lobby.casualClock = e.target.checked;
   if (e.target.id === 'langSel') { Store.profile.lang = e.target.value; Store.save(); App.applyLang(); App.render(); }
 });
 window.addEventListener('hashchange', () => { App.render(); scrollTo(0, 0); });

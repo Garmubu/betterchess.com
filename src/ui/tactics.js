@@ -35,6 +35,7 @@ const Tactics = {
   },
   quit() { this.puzzle = null; App.render(); },
   square(sq) { Trainer.square(this.puzzle, sq); },
+  state() { return this.puzzle; },
   /* the next unsolved puzzle after this one, or simply the next one */
   next() {
     const i = TACTICS.indexOf(this.puzzle.x);

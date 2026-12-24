@@ -98,9 +98,9 @@ const Trainer = {
     return true;
   },
 
-  /* keep playing the position against the engine, with the coach */
+  /* keep playing the position against the engine, with the coach, with the lobby's time control */
   continueAgainstEngine(tr, opening) {
-    Game.start({ mode: 'casual', kind: 'coached', coach: true, colour: tr.me, botElo: Store.profile.elo, fen: tr.pos.fen(), opening });
+    Game.startWith({ mode: 'casual', kind: 'coached', coach: true, colour: tr.me, fen: tr.pos.fen(), opening });
   },
 
   /* ---- screen parts ---- */

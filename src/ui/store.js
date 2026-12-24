@@ -6,12 +6,14 @@
  *   Store.migrations.push(fn)  fn(raw) → raw, to upgrade old data before it is read
  */
 const STORAGE_KEY = 'betterchess';
-const PROFILE_VERSION = 1;
+const PROFILE_VERSION = 2;
 const HISTORY_SIZE = 80;
+function newRating() {
+  return { elo: 500, best: 500, games: 0, record: { w: 0, d: 0, l: 0 } }; // record: ranked games won, drawn, lost
+}
 const DEFAULT_PROFILE = {
   v: PROFILE_VERSION,
-  elo: 500, best: 500, games: 0,
-  record: { w: 0, d: 0, l: 0 },  // ranked games won, drawn, lost
+  ratings: Object.fromEntries(Object.keys(FORMATS).map(f => [f, newRating()])), // one ranked Elo per time control
   history: [],                   // last games, see Game.finish
   openings: {},                  // opening id → { ok, tries, at }
   tactics: {},                   // puzzle id → { ok, tries, at }
@@ -29,7 +31,9 @@ const Store = {
   normalize(raw) {
     for (const migrate of this.migrations) raw = migrate(raw) || raw;
     if (!raw || raw.v !== PROFILE_VERSION) return null;
-    return Object.assign(clone(DEFAULT_PROFILE), raw);
+    const p = Object.assign(clone(DEFAULT_PROFILE), raw);
+    p.ratings = Object.assign(clone(DEFAULT_PROFILE.ratings), raw.ratings); // a time control added later starts fresh
+    return p;
   },
 
   load() {
@@ -81,6 +85,8 @@ const Store = {
   solvedCount(bucket, list) {
     return list.filter(x => this.exercise(bucket, x.id).ok).length;
   },
+
+  rating(format) { return this.profile.ratings[format]; },
 
   addGame(entry) {
     const h = this.profile.history;

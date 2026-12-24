@@ -17,6 +17,12 @@ const Move = {
   QUEEN: 5,
 };
 const colourOf = piece => piece >> 3;
+
+/* Time controls. Each has its own ranked Elo. */
+const FORMATS = {
+  rapid: { minutes: 10, label: 'format.rapid' },
+  blitz: { minutes: 3, label: 'format.blitz' },
+};
 const sideName = black => t(black ? 'lobby.black' : 'lobby.white');
 
 /* Local day number, so "of the day" items change at local midnight. */

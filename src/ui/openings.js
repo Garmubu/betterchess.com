@@ -21,6 +21,7 @@ const Openings = {
   },
   quit() { this.drill = null; App.render(); },
   square(sq) { Trainer.square(this.drill, sq); },
+  state() { return this.drill; },
   toggleLine() {
     const d = this.drill;
     d.showLine = !d.showLine;

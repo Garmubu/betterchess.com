@@ -76,6 +76,8 @@ button{font:inherit;color:inherit}
 .stat-num{font-family:var(--font-display);font-size:26px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
 .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .stat-num small{font-size:14px}
+.lobbybar{margin-bottom:16px;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px}
+.lobbybar .seg{flex:1 1 260px;max-width:420px}
 .seg{display:flex;background:var(--bg2);padding:3px;gap:3px}
 .seg button{flex:1;font-family:var(--font-display);font-size:14.5px;background:transparent;border:0;color:var(--muted);padding:8px 6px;min-height:40px;cursor:pointer;white-space:nowrap}
 .seg button[aria-pressed="true"]{background:var(--surface2);color:var(--accent)}
@@ -98,7 +100,7 @@ input[type=range]{width:100%;accent-color:var(--accent2);min-height:32px}
 .evalbar i{position:absolute;left:0;right:0;bottom:0;background:#f2f8e6;transition:height .4s ease}
 .evalbar.flip i{bottom:auto;top:0}
 .board{flex:1;min-width:0;display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;position:relative;box-shadow:0 0 0 2px var(--line),0 0 28px color-mix(in srgb,var(--glow) 22%,transparent);margin:2px;
-  -webkit-user-select:none;user-select:none;touch-action:manipulation}
+  -webkit-user-select:none;user-select:none;touch-action:none}
 .sq{position:relative;border:0;padding:0;margin:0;cursor:pointer;aspect-ratio:1;min-width:0;display:block;-webkit-tap-highlight-color:transparent}
 .sq.lt{background:var(--sq-lt)} .sq.dk{background:var(--sq-dk)}
 .sq.last.lt{background:#e3e98a} .sq.last.dk{background:#a9b84e}
@@ -107,6 +109,9 @@ input[type=range]{width:100%;accent-color:var(--accent2);min-height:32px}
 .sq.hint{box-shadow:inset 0 0 0 4px #f0d98a}
 .sq:focus-visible{outline-offset:-3px;z-index:2}
 .pc{position:absolute;inset:2%;background-size:contain;background-repeat:no-repeat;background-position:center;image-rendering:pixelated;pointer-events:none}
+.pc.lifted{opacity:.25}
+.drag-ghost{position:fixed;z-index:50;pointer-events:none;transform:translate(-50%,-50%);filter:drop-shadow(0 6px 8px rgba(0,0,0,.55))}
+.drag-ghost .pc{inset:0;transform:scale(1.08)}
 .dot{position:absolute;left:36%;top:36%;width:28%;height:28%;background:rgba(7,16,10,.42);pointer-events:none}
 .ring{position:absolute;inset:0;box-shadow:inset 0 0 0 5px rgba(7,16,10,.42);pointer-events:none}
 .co{position:absolute;font-family:var(--font-display);font-size:10px;line-height:1;pointer-events:none}
@@ -123,6 +128,7 @@ input[type=range]{width:100%;accent-color:var(--accent2);min-height:32px}
 .c-book{--c:#d3b27c} .c-inaccuracy{--c:#e9c46a} .c-mistake{--c:#f0954a} .c-miss{--c:#ee8a7c} .c-blunder{--c:#e85a52} .c-forced{--c:#a9bfae}
 .coach{--bd:var(--c,var(--line));min-height:92px}
 .coach .ttl{font-family:var(--font-display);font-size:19px;color:var(--c,var(--fg));display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.coach .better{color:var(--fg)} .coach .better b{font-family:var(--font-display);color:var(--accent);background:none;padding:0}
 .coach .ttl b{background:var(--c);color:#07100a;padding:0 6px;font-size:15px;min-width:24px;text-align:center}
 .moves{background:var(--bg2);padding:8px;display:flex;flex-wrap:wrap;gap:2px 4px;max-height:132px;overflow-y:auto;align-content:flex-start}
 .moves .n{font-family:var(--font-display);font-size:13px;color:var(--faint);padding:4px 0 4px 4px;min-width:26px;text-align:right}
@@ -936,6 +942,7 @@ I18N.fr = {
     "coach.noCoach": "Sans entraîneur",
     "coach.noFeedback": "Pas de retour pendant la partie. Le bilan de tes coups s'affiche à la fin.",
     "coach.coach": "Entraîneur",
+    "coach.better": "Un meilleur coup était {san}.",
     "coach.analysing": "Analyse de ton coup…",
     "coach.over": "Partie terminée.",
     "coach.yourTurn": "À toi de jouer. Chaque coup est noté dès que tu le joues.",
@@ -950,7 +957,7 @@ I18N.fr = {
     "result.again": "Rejouer",
     "result.back": "Retour",
 
-    "lobby.rankedLabel": "Classé · rapide 10 min",
+    "lobby.rankedLabel": "Classé · {format}",
     "lobby.record": "record {n}",
     "lobby.wdl": "{w} V · {d} N · {l} D",
     "lobby.rankedText": "Sans entraîneur. Le moteur joue à ton Elo : une victoire rapporte {k} points, une défaite en coûte {k}.",
@@ -958,7 +965,7 @@ I18N.fr = {
     "lobby.rankedBtn": "Jouer une partie classée",
     "lobby.coachLabel": "Avec l'entraîneur · amical",
     "lobby.coachTitle": "Chaque coup noté",
-    "lobby.coachText": "Dès que tu joues, tu sais si c'était brillant, le meilleur coup, une imprécision ou une gaffe. Le bon coup n'est jamais montré.",
+    "lobby.coachText": "Dès que tu joues, tu sais si c'était brillant, le meilleur coup, une imprécision ou une gaffe. S'il y avait mieux, l'entraîneur te le dit après coup.",
     "lobby.coachSub": "Moteur à ton niveau ({elo}), sans Elo en jeu. Tu peux reprendre tes coups.",
     "lobby.coachBtn": "Jouer avec l'entraîneur",
     "lobby.customLabel": "Partie personnalisée · sans Elo",
@@ -968,6 +975,11 @@ I18N.fr = {
     "lobby.random": "Hasard",
     "lobby.black": "Noirs",
     "lobby.coachSwitch": "Entraîneur en direct",
+    "lobby.format": "Cadence",
+    "lobby.clockSwitch": "Pendule dans les parties amicales",
+    "format.rapid": "Rapide 10 min",
+    "format.blitz": "Blitz 3 min",
+    "format.untimed": "Sans pendule",
     "lobby.customBtn": "Lancer la partie",
 
     "openings.daily": "Ouverture du jour",
@@ -1061,8 +1073,7 @@ I18N.fr = {
     "profile.elo": "Elo classé",
     "profile.graphEmpty": "Le graphique apparaît après ta première partie classée.",
     "profile.graphAria": "Évolution de l'Elo, de {a} à {b}",
-    "profile.games": "Parties",
-    "profile.best": "Record",
+    "profile.ratingLine": "{games} parties · record {best}",
     "profile.openings": "Ouvertures",
     "profile.wdl": "{w} victoires · {d} nulles · {l} défaites",
     "profile.last": "Dernières parties",
@@ -1488,6 +1499,7 @@ I18N.en = {
     "coach.noCoach": "No coach",
     "coach.noFeedback": "No feedback during the game. Your move review appears at the end.",
     "coach.coach": "Coach",
+    "coach.better": "A better move was {san}.",
     "coach.analysing": "Analysing your move…",
     "coach.over": "Game over.",
     "coach.yourTurn": "Your move. Each move is rated as soon as you play it.",
@@ -1502,7 +1514,7 @@ I18N.en = {
     "result.again": "Play again",
     "result.back": "Back",
 
-    "lobby.rankedLabel": "Ranked · 10 min rapid",
+    "lobby.rankedLabel": "Ranked · {format}",
     "lobby.record": "peak {n}",
     "lobby.wdl": "{w} W · {d} D · {l} L",
     "lobby.rankedText": "No coach. The engine plays at your Elo: a win earns {k} points, a loss costs {k}.",
@@ -1510,7 +1522,7 @@ I18N.en = {
     "lobby.rankedBtn": "Play a ranked game",
     "lobby.coachLabel": "With the coach · casual",
     "lobby.coachTitle": "Every move rated",
-    "lobby.coachText": "As soon as you move, you learn whether it was brilliant, the best move, an inaccuracy or a blunder. The right move is never shown.",
+    "lobby.coachText": "As soon as you move, you learn whether it was brilliant, the best move, an inaccuracy or a blunder. If there was something better, the coach names it afterwards.",
     "lobby.coachSub": "Engine at your level ({elo}), no Elo at stake. You can take moves back.",
     "lobby.coachBtn": "Play with the coach",
     "lobby.customLabel": "Custom game · no Elo",
@@ -1520,6 +1532,11 @@ I18N.en = {
     "lobby.random": "Random",
     "lobby.black": "Black",
     "lobby.coachSwitch": "Live coach",
+    "lobby.format": "Time control",
+    "lobby.clockSwitch": "Clock in casual games",
+    "format.rapid": "Rapid 10 min",
+    "format.blitz": "Blitz 3 min",
+    "format.untimed": "No clock",
     "lobby.customBtn": "Start the game",
 
     "openings.daily": "Opening of the day",
@@ -1613,8 +1630,7 @@ I18N.en = {
     "profile.elo": "Ranked Elo",
     "profile.graphEmpty": "The chart appears after your first ranked game.",
     "profile.graphAria": "Elo over time, from {a} to {b}",
-    "profile.games": "Games",
-    "profile.best": "Peak",
+    "profile.ratingLine": "{games} games · peak {best}",
     "profile.openings": "Openings",
     "profile.wdl": "{w} wins · {d} draws · {l} losses",
     "profile.last": "Recent games",
@@ -2040,6 +2056,7 @@ I18N.es = {
     "coach.noCoach": "Sin entrenador",
     "coach.noFeedback": "Sin comentarios durante la partida. El balance de tus jugadas aparece al final.",
     "coach.coach": "Entrenador",
+    "coach.better": "Una jugada mejor era {san}.",
     "coach.analysing": "Analizando tu jugada…",
     "coach.over": "Partida terminada.",
     "coach.yourTurn": "Te toca. Cada jugada se valora en cuanto la haces.",
@@ -2054,7 +2071,7 @@ I18N.es = {
     "result.again": "Jugar otra vez",
     "result.back": "Volver",
 
-    "lobby.rankedLabel": "Clasificatoria · rápida 10 min",
+    "lobby.rankedLabel": "Clasificatoria · {format}",
     "lobby.record": "récord {n}",
     "lobby.wdl": "{w} V · {d} T · {l} D",
     "lobby.rankedText": "Sin entrenador. El motor juega a tu Elo: una victoria da {k} puntos, una derrota quita {k}.",
@@ -2062,7 +2079,7 @@ I18N.es = {
     "lobby.rankedBtn": "Jugar una clasificatoria",
     "lobby.coachLabel": "Con el entrenador · amistosa",
     "lobby.coachTitle": "Cada jugada valorada",
-    "lobby.coachText": "En cuanto juegas, sabes si fue brillante, la mejor jugada, una imprecisión o un error grave. Nunca se muestra la jugada correcta.",
+    "lobby.coachText": "En cuanto juegas, sabes si fue brillante, la mejor jugada, una imprecisión o un error grave. Si había algo mejor, el entrenador te lo dice después.",
     "lobby.coachSub": "Motor a tu nivel ({elo}), sin Elo en juego. Puedes deshacer jugadas.",
     "lobby.coachBtn": "Jugar con el entrenador",
     "lobby.customLabel": "Partida personalizada · sin Elo",
@@ -2072,6 +2089,11 @@ I18N.es = {
     "lobby.random": "Al azar",
     "lobby.black": "Negras",
     "lobby.coachSwitch": "Entrenador en directo",
+    "lobby.format": "Ritmo de juego",
+    "lobby.clockSwitch": "Reloj en las partidas amistosas",
+    "format.rapid": "Rápida 10 min",
+    "format.blitz": "Blitz 3 min",
+    "format.untimed": "Sin reloj",
     "lobby.customBtn": "Empezar la partida",
 
     "openings.daily": "Apertura del día",
@@ -2165,8 +2187,7 @@ I18N.es = {
     "profile.elo": "Elo clasificatorio",
     "profile.graphEmpty": "El gráfico aparece tras tu primera partida clasificatoria.",
     "profile.graphAria": "Evolución del Elo, de {a} a {b}",
-    "profile.games": "Partidas",
-    "profile.best": "Récord",
+    "profile.ratingLine": "{games} partidas · récord {best}",
     "profile.openings": "Aperturas",
     "profile.wdl": "{w} victorias · {d} tablas · {l} derrotas",
     "profile.last": "Últimas partidas",
@@ -2592,6 +2613,7 @@ I18N.de = {
     "coach.noCoach": "Ohne Trainer",
     "coach.noFeedback": "Keine Rückmeldung während der Partie. Die Auswertung deiner Züge erscheint am Ende.",
     "coach.coach": "Trainer",
+    "coach.better": "Besser war {san}.",
     "coach.analysing": "Dein Zug wird analysiert…",
     "coach.over": "Partie beendet.",
     "coach.yourTurn": "Du bist am Zug. Jeder Zug wird bewertet, sobald du ihn spielst.",
@@ -2606,7 +2628,7 @@ I18N.de = {
     "result.again": "Noch einmal",
     "result.back": "Zurück",
 
-    "lobby.rankedLabel": "Gewertet · Schnellschach 10 Min",
+    "lobby.rankedLabel": "Gewertet · {format}",
     "lobby.record": "Bestwert {n}",
     "lobby.wdl": "{w} S · {d} R · {l} N",
     "lobby.rankedText": "Ohne Trainer. Die Engine spielt auf deiner Elo: Ein Sieg bringt {k} Punkte, eine Niederlage kostet {k}.",
@@ -2614,7 +2636,7 @@ I18N.de = {
     "lobby.rankedBtn": "Gewertete Partie spielen",
     "lobby.coachLabel": "Mit Trainer · frei",
     "lobby.coachTitle": "Jeder Zug bewertet",
-    "lobby.coachText": "Sobald du ziehst, erfährst du, ob es brillant, der beste Zug, eine Ungenauigkeit oder ein Patzer war. Der richtige Zug wird nie gezeigt.",
+    "lobby.coachText": "Sobald du ziehst, erfährst du, ob es brillant, der beste Zug, eine Ungenauigkeit oder ein Patzer war. Gab es etwas Besseres, nennt es der Trainer danach.",
     "lobby.coachSub": "Engine auf deinem Niveau ({elo}), ohne Elo-Wertung. Du kannst Züge zurücknehmen.",
     "lobby.coachBtn": "Mit Trainer spielen",
     "lobby.customLabel": "Eigene Partie · ohne Elo",
@@ -2624,6 +2646,11 @@ I18N.de = {
     "lobby.random": "Zufall",
     "lobby.black": "Schwarz",
     "lobby.coachSwitch": "Trainer live",
+    "lobby.format": "Bedenkzeit",
+    "lobby.clockSwitch": "Uhr in freien Partien",
+    "format.rapid": "Schnellschach 10 Min",
+    "format.blitz": "Blitz 3 Min",
+    "format.untimed": "Ohne Uhr",
     "lobby.customBtn": "Partie starten",
 
     "openings.daily": "Eröffnung des Tages",
@@ -2717,8 +2744,7 @@ I18N.de = {
     "profile.elo": "Gewertete Elo",
     "profile.graphEmpty": "Das Diagramm erscheint nach deiner ersten gewerteten Partie.",
     "profile.graphAria": "Elo-Verlauf, von {a} bis {b}",
-    "profile.games": "Partien",
-    "profile.best": "Bestwert",
+    "profile.ratingLine": "{games} Partien · Bestwert {best}",
     "profile.openings": "Eröffnungen",
     "profile.wdl": "{w} Siege · {d} Remis · {l} Niederlagen",
     "profile.last": "Letzte Partien",
@@ -3144,6 +3170,7 @@ I18N.it = {
     "coach.noCoach": "Senza allenatore",
     "coach.noFeedback": "Nessun commento durante la partita. Il bilancio delle tue mosse appare alla fine.",
     "coach.coach": "Allenatore",
+    "coach.better": "Una mossa migliore era {san}.",
     "coach.analysing": "Analisi della tua mossa…",
     "coach.over": "Partita terminata.",
     "coach.yourTurn": "Tocca a te. Ogni mossa viene valutata appena la giochi.",
@@ -3158,7 +3185,7 @@ I18N.it = {
     "result.again": "Rigioca",
     "result.back": "Indietro",
 
-    "lobby.rankedLabel": "Classificata · rapid 10 min",
+    "lobby.rankedLabel": "Classificata · {format}",
     "lobby.record": "record {n}",
     "lobby.wdl": "{w} V · {d} P · {l} S",
     "lobby.rankedText": "Senza allenatore. Il motore gioca al tuo Elo: una vittoria vale {k} punti, una sconfitta ne costa {k}.",
@@ -3166,7 +3193,7 @@ I18N.it = {
     "lobby.rankedBtn": "Gioca una partita classificata",
     "lobby.coachLabel": "Con l'allenatore · amichevole",
     "lobby.coachTitle": "Ogni mossa valutata",
-    "lobby.coachText": "Appena giochi, sai se era geniale, la mossa migliore, un'imprecisione o un errore grave. La mossa giusta non viene mai mostrata.",
+    "lobby.coachText": "Appena giochi, sai se era geniale, la mossa migliore, un'imprecisione o un errore grave. Se c'era di meglio, l'allenatore te lo dice dopo.",
     "lobby.coachSub": "Motore al tuo livello ({elo}), senza Elo in palio. Puoi riprendere le mosse.",
     "lobby.coachBtn": "Gioca con l'allenatore",
     "lobby.customLabel": "Partita personalizzata · senza Elo",
@@ -3176,6 +3203,11 @@ I18N.it = {
     "lobby.random": "Casuale",
     "lobby.black": "Nero",
     "lobby.coachSwitch": "Allenatore in diretta",
+    "lobby.format": "Cadenza",
+    "lobby.clockSwitch": "Orologio nelle partite amichevoli",
+    "format.rapid": "Rapid 10 min",
+    "format.blitz": "Blitz 3 min",
+    "format.untimed": "Senza orologio",
     "lobby.customBtn": "Avvia la partita",
 
     "openings.daily": "Apertura del giorno",
@@ -3269,8 +3301,7 @@ I18N.it = {
     "profile.elo": "Elo classificato",
     "profile.graphEmpty": "Il grafico appare dopo la tua prima partita classificata.",
     "profile.graphAria": "Andamento dell'Elo, da {a} a {b}",
-    "profile.games": "Partite",
-    "profile.best": "Record",
+    "profile.ratingLine": "{games} partite · record {best}",
     "profile.openings": "Aperture",
     "profile.wdl": "{w} vittorie · {d} patte · {l} sconfitte",
     "profile.last": "Ultime partite",
@@ -3636,6 +3667,12 @@ const Move = {
   QUEEN: 5,
 };
 const colourOf = piece => piece >> 3;
+
+/* Time controls. Each has its own ranked Elo. */
+const FORMATS = {
+  rapid: { minutes: 10, label: 'format.rapid' },
+  blitz: { minutes: 3, label: 'format.blitz' },
+};
 const sideName = black => t(black ? 'lobby.black' : 'lobby.white');
 
 /* Local day number, so "of the day" items change at local midnight. */
@@ -4002,12 +4039,14 @@ document.addEventListener('pointerdown', () => Sound.wake(), true);
  *   Store.migrations.push(fn)  fn(raw) → raw, to upgrade old data before it is read
  */
 const STORAGE_KEY = 'betterchess';
-const PROFILE_VERSION = 1;
+const PROFILE_VERSION = 2;
 const HISTORY_SIZE = 80;
+function newRating() {
+  return { elo: 500, best: 500, games: 0, record: { w: 0, d: 0, l: 0 } }; // record: ranked games won, drawn, lost
+}
 const DEFAULT_PROFILE = {
   v: PROFILE_VERSION,
-  elo: 500, best: 500, games: 0,
-  record: { w: 0, d: 0, l: 0 },  // ranked games won, drawn, lost
+  ratings: Object.fromEntries(Object.keys(FORMATS).map(f => [f, newRating()])), // one ranked Elo per time control
   history: [],                   // last games, see Game.finish
   openings: {},                  // opening id → { ok, tries, at }
   tactics: {},                   // puzzle id → { ok, tries, at }
@@ -4025,7 +4064,9 @@ const Store = {
   normalize(raw) {
     for (const migrate of this.migrations) raw = migrate(raw) || raw;
     if (!raw || raw.v !== PROFILE_VERSION) return null;
-    return Object.assign(clone(DEFAULT_PROFILE), raw);
+    const p = Object.assign(clone(DEFAULT_PROFILE), raw);
+    p.ratings = Object.assign(clone(DEFAULT_PROFILE.ratings), raw.ratings); // a time control added later starts fresh
+    return p;
   },
 
   load() {
@@ -4077,6 +4118,8 @@ const Store = {
   solvedCount(bucket, list) {
     return list.filter(x => this.exercise(bucket, x.id).ok).length;
   },
+
+  rating(format) { return this.profile.ratings[format]; },
 
   addGame(entry) {
     const h = this.profile.history;
@@ -4458,6 +4501,84 @@ function playMove(pos, m) {
   return captured;
 }
 
+/* Drag and drop, with the mouse or a finger. Pressing a square acts like a click (select the piece,
+ * or play the selected piece there); dragging the selected piece and releasing it on one of its
+ * target squares plays the move. A release anywhere else puts the piece back, still selected.
+ * The current screen provides square(sq) and state() (its selection: sel, targets).
+ */
+const Drag = {
+  from: -1, startX: 0, startY: 0, wasSelected: false, moved: false, ghost: null,
+
+  screen() { return SCREENS[App.view()]; },
+
+  down(e) {
+    const el = e.target.closest('.board .sq');
+    if (!el || e.button !== 0) return;
+    const screen = this.screen(), state = screen.state && screen.state();
+    if (!state) return;
+    e.preventDefault(); // no text selection, no focus ring while dragging
+    const sq = +el.dataset.sq;
+    this.wasSelected = state.sel === sq;
+    if (!this.wasSelected) screen.square(sq);
+    const after = screen.state();
+    if (!after || after.sel !== sq) return; // it was a move, or not a piece of the player
+    Object.assign(this, { from: sq, startX: e.clientX, startY: e.clientY, moved: false });
+  },
+
+  move(e) {
+    if (this.from < 0) return;
+    if (!this.moved) {
+      if (Math.hypot(e.clientX - this.startX, e.clientY - this.startY) < 5) return;
+      this.lift();
+    }
+    this.ghost.style.left = e.clientX + 'px';
+    this.ghost.style.top = e.clientY + 'px';
+  },
+
+  /* the piece leaves its square and follows the pointer */
+  lift() {
+    const square = $('.board [data-sq="' + this.from + '"]'), piece = square && square.querySelector('.pc');
+    if (!piece) { this.from = -1; return; }
+    this.moved = true;
+    const size = square.getBoundingClientRect().width;
+    this.ghost = document.createElement('div');
+    this.ghost.className = 'drag-ghost';
+    this.ghost.style.width = this.ghost.style.height = size + 'px';
+    this.ghost.innerHTML = '<i class="' + piece.className + '"></i>';
+    document.body.appendChild(this.ghost);
+    piece.classList.add('lifted');
+  },
+
+  up(e) {
+    if (this.from < 0) return;
+    const from = this.from, screen = this.screen(), state = screen.state && screen.state();
+    this.from = -1;
+    if (this.ghost) { this.ghost.remove(); this.ghost = null; }
+    if (!state) return;
+    if (!this.moved) {
+      if (this.wasSelected) screen.square(from); // second click on the selected piece: unselect it
+      return;
+    }
+    const target = document.elementFromPoint(e.clientX, e.clientY), el = target && target.closest('.board .sq');
+    const to = el ? +el.dataset.sq : -1;
+    if (to !== from && state.sel === from && state.targets.includes(to)) screen.square(to);
+    else { const piece = $('.board .pc.lifted'); if (piece) piece.classList.remove('lifted'); }
+  },
+
+  cancel() {
+    if (this.from < 0) return;
+    this.from = -1;
+    if (this.ghost) { this.ghost.remove(); this.ghost = null; }
+    const piece = $('.board .pc.lifted');
+    if (piece) piece.classList.remove('lifted');
+  },
+};
+
+document.addEventListener('pointerdown', e => Drag.down(e));
+document.addEventListener('pointermove', e => Drag.move(e));
+document.addEventListener('pointerup', e => Drag.up(e));
+document.addEventListener('pointercancel', () => Drag.cancel());
+
 /* src/ui/learn.js */
 /* "Understand" panels: why an opening or a tactic works, written for beginners. */
 
@@ -4490,29 +4611,30 @@ function learnHtml(kind, id, open) {
 }
 
 /* src/ui/game.js */
-/* Games against the engine: 10-minute clocks, ranked (no coach, Elo at stake) or casual
- * (optional live coach, take-backs allowed).
+/* Games against the engine, rapid (10 min) or blitz (3 min): ranked (no coach, one Elo per
+ * time control) or casual (optional live coach, take-backs allowed, clock optional).
  *
  * Flow: on the player's turn the engine analyses the position (pre). After the player's move,
  * the engine analyses the reply position (after); both are used to rate the move, then the bot
  * picks its move from the same analysis.
  */
-const CLOCK_MS = 10 * 60 * 1000;
 const RESULT_KEYS = { w: 'result.win', d: 'result.draw', l: 'result.loss' };
 const LOW_TIME_MS = 30000;
 
 const Game = {
   current: null,
-  lobby: { level: null, colour: 'random', coach: true },
+  lobby: { format: 'rapid', casualClock: true, level: null, colour: 'random', coach: true },
 
   /* o: { mode: 'ranked'|'casual', kind: 'ranked'|'coached'|'custom' (for "play again"),
+          format (key of FORMATS), timed (false: no clock, casual only),
           coach, colour (0|1), botElo, fen (optional start position), opening (optional id) } */
   start(o) {
-    const pos = Chess.create(o.fen || Chess.START);
+    const pos = Chess.create(o.fen || Chess.START), format = o.format || 'rapid', ms = FORMATS[format].minutes * 60000;
     this.current = Object.assign(newSelection(), {
       pos, mode: o.mode, kind: o.kind, coachOn: !!o.coach, me: o.colour, botElo: o.botElo,
+      format, timed: o.mode === 'ranked' || o.timed !== false,
       fens: [pos.fen()], keys: [pos.key()], moves: [],
-      clock: [CLOCK_MS, CLOCK_MS], tickAt: Date.now(), running: pos.turn(),
+      clock: [ms, ms], clockStart: ms, tickAt: Date.now(), running: pos.turn(),
       over: null, done: false, thinking: false,
       pre: null, preFen: '',      // analysis of the position before the player's move
       coach: null,                // null | { pending: true } | { rec }: what the coach box shows
@@ -4528,9 +4650,10 @@ const Game = {
     this.step(this.current);
   },
 
+  state() { return this.current; },
   isCurrent(g) { return this.current === g && !g.over; },
   tick(g) {
-    if (g.running < 0) return;
+    if (g.running < 0 || !g.timed) return;
     const now = Date.now();
     g.clock[g.running] = Math.max(0, g.clock[g.running] - (now - g.tickAt));
     g.tickAt = now;
@@ -4579,7 +4702,7 @@ const Game = {
     if (!inBook) g.outOfBook = true;
     /* what the coach needs to rate the move, once the analyses are in */
     const facts = {
-      uci, inBook, pre: g.pre,
+      uci, inBook, pre: g.pre, fenBefore: pos.fen(),
       legalCount: pos.legal().length,
       pieceType: pos.get(from) & 7,
       recapture: !!(prev && prev.capture && prev.to === to),
@@ -4611,8 +4734,14 @@ const Game = {
     const r = rateMove(Object.assign({}, facts, { pre, after, final }));
     rec.cls = r.cls;
     rec.loss = r.loss;
+    /* said after the move only: the engine's choice when the move played was not as good */
+    if (SHOW_BETTER.includes(r.cls) && pre[0].uci !== facts.uci) {
+      const before = Chess.create(facts.fenBefore), best = before.fromUci(pre[0].uci);
+      if (best) rec.better = before.san(best);
+    }
     if (after && after.length) this.setEval(g, -after[0].cp);
     else if (final !== undefined && final !== null) this.setEval(g, final);
+    rec.evalWhite = g.evalWhite;
     g.coach = { rec };
   },
 
@@ -4638,9 +4767,10 @@ const Game = {
     const fromBook = !!uci;
     if (!uci) { uci = botMove(lines, g.botElo, pos); g.outOfBook = true; }
 
-    /* human-like thinking time, short when the bot is low on time */
-    let think = g.moves.length < 10 ? 500 + Math.random() * 900 : 900 + Math.random() * 2400;
-    if (g.clock[g.me ^ 1] < 60000) think = 300;
+    /* human-like thinking time, scaled to the time control, short when the bot is low on time */
+    const pace = g.clockStart / (FORMATS.rapid.minutes * 60000);
+    let think = (g.moves.length < 10 ? 500 + Math.random() * 900 : 900 + Math.random() * 2400) * pace;
+    if (g.timed && g.clock[g.me ^ 1] < g.clockStart / 10) think = 300 * pace;
     await sleep(Math.max(0, think - (Date.now() - startedAt)));
     if (!this.isCurrent(g)) return;
 
@@ -4676,18 +4806,18 @@ const Game = {
     g.result = result;
     g.delta = 0;
 
-    const p = Store.profile;
+    const rating = Store.rating(g.format);
     /* a casual game abandoned before any move is not recorded */
     if (g.moves.length >= 2 || g.mode === 'ranked') {
       if (g.mode === 'ranked') {
-        g.delta = eloDelta(result === 'w' ? 1 : result === 'd' ? 0.5 : 0, p.games);
-        p.elo = Math.max(100, p.elo + g.delta);
-        p.best = Math.max(p.best, p.elo);
-        p.games++;
-        p.record[result]++;
+        g.delta = eloDelta(result === 'w' ? 1 : result === 'd' ? 0.5 : 0, rating.games);
+        rating.elo = Math.max(100, rating.elo + g.delta);
+        rating.best = Math.max(rating.best, rating.elo);
+        rating.games++;
+        rating.record[result]++;
       }
       Store.addGame({
-        at: Date.now(), mode: g.mode, result, colour: g.me, elo: p.elo, delta: g.delta, opponent: g.botElo,
+        at: Date.now(), mode: g.mode, format: g.timed ? g.format : null, result, colour: g.me, elo: rating.elo, delta: g.delta, opponent: g.botElo,
         moves: Math.ceil(g.moves.length / 2), accuracy: g.accuracy, reason: end.reason,
       });
     }
@@ -4737,7 +4867,7 @@ const Game = {
     if (!g) return;
     g.view = ply === g.moves.length ? -1 : ply;
     clearSelection(g);
-    this.paintBoard(); this.paintMoves(); this.paintActions();
+    this.paintBoard(); this.paintMoves(); this.paintActions(); this.paintCoach();
   },
   quit() { this.current = null; App.render(); },
   again() { App.actions[this.current.kind](); },
@@ -4765,8 +4895,9 @@ const Game = {
     const name = Engine.kind === 'stockfish' ? 'Stockfish' : t('engine.short');
     $('#pTop').innerHTML = '<span class="who"><i class="' + (bot ? 'b' : 'w') + '"></i>' + esc(name) + ' · ' + g.botElo +
       (g.thinking && !g.over ? ' <span class="chip">' + t('game.thinking') + '</span>' : '') + '</span><span class="clock" id="ck' + bot + '"></span>';
-    $('#pBot').innerHTML = '<span class="who"><i class="' + (g.me ? 'b' : 'w') + '"></i>' + t('game.you') + ' · ' + Store.profile.elo +
-      ' <span class="chip">' + t(g.mode === 'ranked' ? 'game.ranked' : 'game.casual') + '</span></span><span class="clock" id="ck' + g.me + '"></span>';
+    $('#pBot').innerHTML = '<span class="who"><i class="' + (g.me ? 'b' : 'w') + '"></i>' + t('game.you') + ' · ' + Store.rating(g.format).elo +
+      ' <span class="chip">' + t(g.mode === 'ranked' ? 'game.ranked' : 'game.casual') + ' · ' + t(g.timed ? FORMATS[g.format].label : 'format.untimed') + '</span></span>' +
+      '<span class="clock" id="ck' + g.me + '"></span>';
     this.paintClocks();
   },
 
@@ -4776,8 +4907,8 @@ const Game = {
     for (const c of [0, 1]) {
       const el = $('#ck' + c);
       if (!el) continue;
-      el.textContent = formatClock(g.clock[c]);
-      el.className = 'clock' + (g.running === c ? (g.clock[c] < LOW_TIME_MS ? ' low' : ' on') : '');
+      el.textContent = g.timed ? formatClock(g.clock[c]) : '∞';
+      el.className = 'clock' + (g.running === c ? (g.timed && g.clock[c] < LOW_TIME_MS ? ' low' : ' on') : '');
     }
   },
 
@@ -4811,13 +4942,16 @@ const Game = {
     if (!el) return;
     const opening = g.opening ? ' · ' + esc(openingName(openingById(g.opening))) : '';
     const box = (cls, label, body) => '<div class="card coach' + cls + '"' + (cls.includes('c-') ? ' aria-live="polite"' : '') + '><span class="label">' + label + '</span>' + body + '</div>';
-    if (!g.coachOn) {
+    /* a reviewed move of the player shows its rating, during the game with the coach, or after any game */
+    const reviewed = g.view > 0 ? g.moves[g.view - 1] : null;
+    const shown = reviewed && reviewed.by === 'me' && reviewed.cls && (g.coachOn || g.done) ? reviewed
+      : g.coachOn && g.view < 0 && g.coach && g.coach.rec && g.coach.rec.cls ? g.coach.rec : null;
+    if (shown) {
+      el.innerHTML = box(' c-' + shown.cls, t('coach.coach') + ' · ' + esc(localSan(shown.san)),
+        '<div class="ttl"><b>' + CLASSES[shown.cls] + '</b>' + t('class.' + shown.cls) + '<span class="chip">' + formatEval(shown.evalWhite) + '</span></div>' +
+        '<p>' + esc(t('comment.' + shown.cls)) + '</p>' + betterHtml(shown));
+    } else if (!g.coachOn) {
       el.innerHTML = box(' soft', t(g.mode === 'ranked' ? 'coach.ranked' : 'coach.noCoach') + opening, '<p class="muted small">' + t('coach.noFeedback') + '</p>');
-    } else if (g.coach && g.coach.rec && g.coach.rec.cls) {
-      const r = g.coach.rec;
-      el.innerHTML = box(' c-' + r.cls, t('coach.coach') + ' · ' + esc(localSan(r.san)),
-        '<div class="ttl"><b>' + CLASSES[r.cls] + '</b>' + t('class.' + r.cls) + '<span class="chip">' + formatEval(g.evalWhite) + '</span></div>' +
-        '<p>' + esc(t('comment.' + r.cls)) + '</p>');
     } else if (g.coach && g.coach.pending) {
       el.innerHTML = box('', t('coach.coach'), '<p class="muted">' + t('coach.analysing') + '</p>');
     } else {
@@ -4838,7 +4972,7 @@ const Game = {
       if (ply % 2 === 0 || i === 0) h += '<span class="n">' + (first + Math.floor(ply / 2)) + (ply % 2 ? '…' : '.') + '</span>';
       const rated = m.cls && showClass;
       h += '<button data-act="review" data-ply="' + (i + 1) + '"' + (shown === i + 1 ? ' aria-current="true"' : '') +
-        ' class="' + (rated && m.by === 'me' ? 'mine c-' + m.cls : '') + '"' + (rated ? ' title="' + t('class.' + m.cls) + '"' : '') + '>' +
+        ' class="' + (rated && m.by === 'me' ? 'mine c-' + m.cls : '') + '"' + (rated ? ' title="' + esc(t('class.' + m.cls) + (m.better ? ' · ' + localSan(m.better) : '')) + '"' : '') + '>' +
         esc(localSan(m.san)) + '</button>';
     });
     el.innerHTML = h || '<span class="muted small">' + t('game.movesEmpty') + '</span>';
@@ -4864,7 +4998,7 @@ const Game = {
     let h = '<div class="card glow result"><span class="label">' + esc(t('reason.' + g.over.reason)) + '</span>' +
       '<h2>' + t(RESULT_KEYS[g.result]) + '</h2>';
     if (g.mode === 'ranked') h += '<div class="row"><span class="delta ' + (g.delta > 0 ? 'up' : g.delta < 0 ? 'down' : '') + '">' + formatDelta(g.delta) + '</span>' +
-      '<span>' + t('result.newElo', { elo: Store.profile.elo }) + '</span></div>';
+      '<span>' + t('result.newElo', { elo: Store.rating(g.format).elo }) + '</span></div>';
     if (g.accuracy !== null) h += '<p>' + t('result.accuracy', { n: g.accuracy }) + '</p>';
     h += '<div class="tally">' + SUMMARY_CLASSES.map(c =>
       '<div class="c-' + c + '"><b>' + CLASSES[c] + '</b>' + t('class.' + c) + '<span class="k">' + (g.counts[c] || 0) + '</span></div>').join('') + '</div>';
@@ -4874,30 +5008,54 @@ const Game = {
   },
 
   /* ---- lobby ---- */
-  defaultLevel() { return Math.round(Store.profile.elo / 50) * 50; },
+  defaultLevel() { return Math.round(Store.rating(this.lobby.format).elo / 50) * 50; },
+  /* options for the three ways to start: ranked always has a clock, casual games follow the switch */
+  startRanked() { this.startWith({ mode: 'ranked', kind: 'ranked', coach: false, colour: randInt(2) }); },
+  startCoached() { this.startWith({ mode: 'casual', kind: 'coached', coach: true, colour: randInt(2) }); },
+  startCustom() {
+    const l = this.lobby, colour = { white: 0, black: 1 }[l.colour];
+    this.startWith({ mode: 'casual', kind: 'custom', coach: l.coach, colour: colour === undefined ? randInt(2) : colour, botElo: l.level || this.defaultLevel() });
+  },
+  startWith(o) {
+    const l = this.lobby;
+    this.start(Object.assign({ format: l.format, timed: o.mode === 'ranked' || l.casualClock, botElo: Store.rating(l.format).elo }, o));
+  },
+
   lobbyHtml() {
-    const p = Store.profile, l = this.lobby, level = l.level || this.defaultLevel();
+    const l = this.lobby, r = Store.rating(l.format), level = l.level || this.defaultLevel();
+    const seg = (act, attr, current, items, label) => '<div class="seg" role="group" aria-label="' + t(label) + '">' +
+      items.map(([value, key]) => '<button data-act="' + act + '" data-' + attr + '="' + value + '" aria-pressed="' + (current === value) + '">' + t(key) + '</button>').join('') + '</div>';
+    const formats = Object.keys(FORMATS).map(f => [f, FORMATS[f].label]);
     const colours = [['white', 'lobby.white'], ['random', 'lobby.random'], ['black', 'lobby.black']];
-    return '<div class="cols3">' +
-      '<div class="card glow"><span class="label">' + t('lobby.rankedLabel') + '</span>' +
-        '<div class="row between"><div class="elo">' + p.elo + '</div><div class="muted small right">' +
-        t('lobby.wdl', p.record) + '<br>' + t('lobby.record', { n: p.best }) + '</div></div>' +
-        '<p>' + t('lobby.rankedText', { k: eloK(p.games) / 2 }) + '</p>' +
-        (p.games < PLACEMENT_GAMES ? '<p class="muted small">' + t('lobby.placement', { n: PLACEMENT_GAMES - p.games }) + '</p>' : '') +
+    return '<div class="card soft lobbybar">' + seg('format', 'format', l.format, formats, 'lobby.format') +
+        '<label class="switch" for="clockSw"><input type="checkbox" id="clockSw"' + (l.casualClock ? ' checked' : '') + '><span>' + t('lobby.clockSwitch') + '</span></label></div>' +
+      '<div class="cols3">' +
+      '<div class="card glow"><span class="label">' + t('lobby.rankedLabel', { format: t(FORMATS[l.format].label) }) + '</span>' +
+        '<div class="row between"><div class="elo">' + r.elo + '</div><div class="muted small right">' +
+        t('lobby.wdl', r.record) + '<br>' + t('lobby.record', { n: r.best }) + '</div></div>' +
+        '<p>' + t('lobby.rankedText', { k: eloK(r.games) / 2 }) + '</p>' +
+        (r.games < PLACEMENT_GAMES ? '<p class="muted small">' + t('lobby.placement', { n: PLACEMENT_GAMES - r.games }) + '</p>' : '') +
         button('ranked', t('lobby.rankedBtn'), 'primary wide') + '</div>' +
       '<div class="card"><span class="label">' + t('lobby.coachLabel') + '</span><h2>' + t('lobby.coachTitle') + '</h2>' +
-        '<p>' + t('lobby.coachText') + '</p><p class="muted small">' + t('lobby.coachSub', { elo: p.elo }) + '</p>' +
+        '<p>' + t('lobby.coachText') + '</p><p class="muted small">' + t('lobby.coachSub', { elo: r.elo }) + '</p>' +
         button('coached', t('lobby.coachBtn'), 'wide') + '</div>' +
       '<div class="card"><span class="label">' + t('lobby.customLabel') + '</span>' +
         '<div class="row between"><label for="lvl">' + t('lobby.level') + '</label><span class="stat-num" id="lvlOut">' + level + '</span></div>' +
         '<input type="range" id="lvl" min="300" max="2500" step="50" value="' + level + '">' +
-        '<div class="seg" role="group" aria-label="' + t('lobby.color') + '">' +
-          colours.map(([c, key]) => '<button data-act="colour" data-colour="' + c + '" aria-pressed="' + (l.colour === c) + '">' + t(key) + '</button>').join('') + '</div>' +
+        seg('colour', 'colour', l.colour, colours, 'lobby.color') +
         '<label class="switch" for="coachSw"><input type="checkbox" id="coachSw"' + (l.coach ? ' checked' : '') + '><span>' + t('lobby.coachSwitch') + '</span></label>' +
         button('custom', t('lobby.customBtn'), 'wide') + '</div>' +
       '</div>';
   },
 };
+
+/* classes for which the coach names the engine's move, once the move is played */
+const SHOW_BETTER = ['excellent', 'good', 'inaccuracy', 'mistake', 'miss', 'blunder'];
+function betterHtml(rec) {
+  if (!rec.better) return '';
+  const [before, after] = t('coach.better', { san: '\u0000' }).split('\u0000');
+  return '<p class="better">' + esc(before) + '<b>' + esc(localSan(rec.better)) + '</b>' + esc(after || '') + '</p>';
+}
 
 const formatClock = ms => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const formatDelta = d => (d > 0 ? '+' : d < 0 ? '−' : '±') + Math.abs(d);
@@ -4910,7 +5068,7 @@ function formatEval(cp) {
 /* clocks */
 setInterval(() => {
   const g = Game.current;
-  if (!g || g.over || g.running < 0) return;
+  if (!g || g.over || g.running < 0 || !g.timed) return;
   Game.tick(g);
   if (g.clock[g.running] <= 0) return Game.finish(g, { winner: g.running ^ 1, reason: 'time' });
   Game.paintClocks();
@@ -5017,9 +5175,9 @@ const Trainer = {
     return true;
   },
 
-  /* keep playing the position against the engine, with the coach */
+  /* keep playing the position against the engine, with the coach, with the lobby's time control */
   continueAgainstEngine(tr, opening) {
-    Game.start({ mode: 'casual', kind: 'coached', coach: true, colour: tr.me, botElo: Store.profile.elo, fen: tr.pos.fen(), opening });
+    Game.startWith({ mode: 'casual', kind: 'coached', coach: true, colour: tr.me, fen: tr.pos.fen(), opening });
   },
 
   /* ---- screen parts ---- */
@@ -5073,6 +5231,7 @@ const Openings = {
   },
   quit() { this.drill = null; App.render(); },
   square(sq) { Trainer.square(this.drill, sq); },
+  state() { return this.drill; },
   toggleLine() {
     const d = this.drill;
     d.showLine = !d.showLine;
@@ -5172,6 +5331,7 @@ const Tactics = {
   },
   quit() { this.puzzle = null; App.render(); },
   square(sq) { Trainer.square(this.puzzle, sq); },
+  state() { return this.puzzle; },
   /* the next unsolved puzzle after this one, or simply the next one */
   next() {
     const i = TACTICS.indexOf(this.puzzle.x);
@@ -5240,7 +5400,7 @@ const Profile = {
 
   eloChart(ranked) {
     if (!ranked.length) return '<p class="muted small">' + t('profile.graphEmpty') + '</p>';
-    const pts = [DEFAULT_PROFILE.elo].concat(ranked.map(x => x.elo));
+    const pts = [newRating().elo].concat(ranked.map(x => x.elo));
     const lo = Math.min(...pts) - 40, hi = Math.max(...pts) + 40, W = 320, H = 120;
     const X = i => 8 + i * (W - 16) / Math.max(1, pts.length - 1), Y = v => H - 10 - (v - lo) * (H - 24) / (hi - lo);
     let path = 'M' + X(0) + ' ' + Y(pts[0]);
@@ -5253,22 +5413,27 @@ const Profile = {
   },
 
   html() {
-    const p = Store.profile, ranked = p.history.filter(x => x.mode === 'ranked');
+    const p = Store.profile;
+    const ratingCard = (format, i) => {
+      const r = p.ratings[format], ranked = p.history.filter(x => x.mode === 'ranked' && x.format === format);
+      return '<div class="card' + (i ? '' : ' glow') + '"><span class="label">' + t('profile.elo') + ' · ' + t(FORMATS[format].label) + '</span>' +
+        '<div class="row between"><div class="elo">' + r.elo + '</div><div class="muted small right">' +
+        t('profile.ratingLine', { games: r.games, best: r.best }) + '<br>' + t('profile.wdl', r.record) + '</div></div>' +
+        this.eloChart(ranked) + '</div>';
+    };
     const games = p.history.slice(-12).reverse().map(x =>
       '<li><span class="r ' + x.result + '">' + t(RESULT_KEYS[x.result]) + '</span>' +
       '<span class="grow">' + esc(t('profile.row', { color: sideName(x.colour), opp: x.opponent, n: x.moves, reason: t('reason.' + x.reason) })) +
-      (x.accuracy !== null && x.accuracy !== undefined ? ' · ' + x.accuracy + ' %' : '') + '</span>' +
+      (x.accuracy !== null && x.accuracy !== undefined ? ' · ' + x.accuracy + ' %' : '') +
+      '<br><span class="muted small">' + t(x.format ? FORMATS[x.format].label : 'format.untimed') + '</span></span>' +
       '<span class="chip">' + (x.mode === 'ranked' ? formatDelta(x.delta) : t('game.casual')) + '</span></li>').join('');
     const stat = (label, value, total) => '<div class="card"><span class="label">' + t(label) + '</span><span class="stat-num">' + value +
       (total ? '<small class="muted"> / ' + total + '</small>' : '') + '</span></div>';
     const engineNote = Engine.kind === 'stockfish' ? t('engine.noteSf', { name: esc(Engine.name) }) : t('engine.noteMini');
 
-    return '<div class="cols"><div class="stack">' +
-        '<div class="card glow"><span class="label">' + t('profile.elo') + '</span><div class="elo">' + p.elo + '</div>' + this.eloChart(ranked) + '</div>' +
-        '<div class="stats">' + stat('profile.games', p.games) + stat('profile.best', p.best) +
-          stat('profile.openings', Store.solvedCount('openings', OPENINGS), OPENINGS.length) +
-          stat('profile.tactics', Store.solvedCount('tactics', TACTICS), TACTICS.length) + '</div>' +
-        '<p class="muted small">' + t('profile.wdl', p.record) + '</p></div>' +
+    return '<div class="cols"><div class="stack">' + Object.keys(FORMATS).map(ratingCard).join('') +
+        '<div class="stats">' + stat('profile.openings', Store.solvedCount('openings', OPENINGS), OPENINGS.length) +
+          stat('profile.tactics', Store.solvedCount('tactics', TACTICS), TACTICS.length) + '</div></div>' +
       '<div class="stack"><div class="card"><span class="label">' + t('profile.last') + '</span>' +
         (games ? '<ul class="hist">' + games + '</ul>' : '<p class="muted">' + t('profile.none') + '</p>') + '</div>' +
         '<p class="muted small">' + t(Store.synced ? 'profile.synced' : 'profile.local') + ' ' + engineNote + '</p>' +
@@ -5345,7 +5510,8 @@ const App = {
 
   actions: {
     nav: el => App.go(el.dataset.view),
-    square: el => SCREENS[App.view()].square(+el.dataset.sq),
+    /* mouse and touch go through Drag (board.js); a click with detail 0 comes from the keyboard */
+    square: (el, e) => { if (e.detail === 0) SCREENS[App.view()].square(+el.dataset.sq); },
     sound() {
       const p = Store.profile;
       p.sound = !p.sound;
@@ -5355,12 +5521,10 @@ const App = {
     },
 
     /* lobby and game */
-    ranked: () => Game.start({ mode: 'ranked', kind: 'ranked', coach: false, colour: randInt(2), botElo: Store.profile.elo }),
-    coached: () => Game.start({ mode: 'casual', kind: 'coached', coach: true, colour: randInt(2), botElo: Store.profile.elo }),
-    custom() {
-      const l = Game.lobby, colour = { white: 0, black: 1 }[l.colour];
-      Game.start({ mode: 'casual', kind: 'custom', coach: l.coach, colour: colour === undefined ? randInt(2) : colour, botElo: l.level || Game.defaultLevel() });
-    },
+    ranked: () => Game.startRanked(),
+    coached: () => Game.startCoached(),
+    custom: () => Game.startCustom(),
+    format(el) { Game.lobby.format = el.dataset.format; Game.lobby.level = null; App.render(); },
     colour(el) { Game.lobby.colour = el.dataset.colour; App.render(); },
     promote: el => Game.promote(+el.dataset.move),
     review: el => Game.review(+el.dataset.ply),
@@ -5400,13 +5564,14 @@ function withPuzzle(fn) { return () => { if (Tactics.puzzle) fn(Tactics.puzzle);
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]');
   const action = el && App.actions[el.dataset.act];
-  if (action) action(el);
+  if (action) action(el, e);
 });
 document.addEventListener('input', e => {
   if (e.target.id === 'lvl') { Game.lobby.level = +e.target.value; $('#lvlOut').textContent = Game.lobby.level; }
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'coachSw') Game.lobby.coach = e.target.checked;
+  if (e.target.id === 'clockSw') Game.lobby.casualClock = e.target.checked;
   if (e.target.id === 'langSel') { Store.profile.lang = e.target.value; Store.save(); App.applyLang(); App.render(); }
 });
 window.addEventListener('hashchange', () => { App.render(); scrollTo(0, 0); });

@@ -1,26 +1,27 @@
-/* Games against the engine: 10-minute clocks, ranked (no coach, Elo at stake) or casual
- * (optional live coach, take-backs allowed).
+/* Games against the engine, rapid (10 min) or blitz (3 min): ranked (no coach, one Elo per
+ * time control) or casual (optional live coach, take-backs allowed, clock optional).
  *
  * Flow: on the player's turn the engine analyses the position (pre). After the player's move,
  * the engine analyses the reply position (after); both are used to rate the move, then the bot
  * picks its move from the same analysis.
  */
-const CLOCK_MS = 10 * 60 * 1000;
 const RESULT_KEYS = { w: 'result.win', d: 'result.draw', l: 'result.loss' };
 const LOW_TIME_MS = 30000;
 
 const Game = {
   current: null,
-  lobby: { level: null, colour: 'random', coach: true },
+  lobby: { format: 'rapid', casualClock: true, level: null, colour: 'random', coach: true },
 
   /* o: { mode: 'ranked'|'casual', kind: 'ranked'|'coached'|'custom' (for "play again"),
+          format (key of FORMATS), timed (false: no clock, casual only),
           coach, colour (0|1), botElo, fen (optional start position), opening (optional id) } */
   start(o) {
-    const pos = Chess.create(o.fen || Chess.START);
+    const pos = Chess.create(o.fen || Chess.START), format = o.format || 'rapid', ms = FORMATS[format].minutes * 60000;
     this.current = Object.assign(newSelection(), {
       pos, mode: o.mode, kind: o.kind, coachOn: !!o.coach, me: o.colour, botElo: o.botElo,
+      format, timed: o.mode === 'ranked' || o.timed !== false,
       fens: [pos.fen()], keys: [pos.key()], moves: [],
-      clock: [CLOCK_MS, CLOCK_MS], tickAt: Date.now(), running: pos.turn(),
+      clock: [ms, ms], clockStart: ms, tickAt: Date.now(), running: pos.turn(),
       over: null, done: false, thinking: false,
       pre: null, preFen: '',      // analysis of the position before the player's move
       coach: null,                // null | { pending: true } | { rec }: what the coach box shows
@@ -36,9 +37,10 @@ const Game = {
     this.step(this.current);
   },
 
+  state() { return this.current; },
   isCurrent(g) { return this.current === g && !g.over; },
   tick(g) {
-    if (g.running < 0) return;
+    if (g.running < 0 || !g.timed) return;
     const now = Date.now();
     g.clock[g.running] = Math.max(0, g.clock[g.running] - (now - g.tickAt));
     g.tickAt = now;
@@ -87,7 +89,7 @@ const Game = {
     if (!inBook) g.outOfBook = true;
     /* what the coach needs to rate the move, once the analyses are in */
     const facts = {
-      uci, inBook, pre: g.pre,
+      uci, inBook, pre: g.pre, fenBefore: pos.fen(),
       legalCount: pos.legal().length,
       pieceType: pos.get(from) & 7,
       recapture: !!(prev && prev.capture && prev.to === to),
@@ -119,8 +121,14 @@ const Game = {
     const r = rateMove(Object.assign({}, facts, { pre, after, final }));
     rec.cls = r.cls;
     rec.loss = r.loss;
+    /* said after the move only: the engine's choice when the move played was not as good */
+    if (SHOW_BETTER.includes(r.cls) && pre[0].uci !== facts.uci) {
+      const before = Chess.create(facts.fenBefore), best = before.fromUci(pre[0].uci);
+      if (best) rec.better = before.san(best);
+    }
     if (after && after.length) this.setEval(g, -after[0].cp);
     else if (final !== undefined && final !== null) this.setEval(g, final);
+    rec.evalWhite = g.evalWhite;
     g.coach = { rec };
   },
 
@@ -146,9 +154,10 @@ const Game = {
     const fromBook = !!uci;
     if (!uci) { uci = botMove(lines, g.botElo, pos); g.outOfBook = true; }
 
-    /* human-like thinking time, short when the bot is low on time */
-    let think = g.moves.length < 10 ? 500 + Math.random() * 900 : 900 + Math.random() * 2400;
-    if (g.clock[g.me ^ 1] < 60000) think = 300;
+    /* human-like thinking time, scaled to the time control, short when the bot is low on time */
+    const pace = g.clockStart / (FORMATS.rapid.minutes * 60000);
+    let think = (g.moves.length < 10 ? 500 + Math.random() * 900 : 900 + Math.random() * 2400) * pace;
+    if (g.timed && g.clock[g.me ^ 1] < g.clockStart / 10) think = 300 * pace;
     await sleep(Math.max(0, think - (Date.now() - startedAt)));
     if (!this.isCurrent(g)) return;
 
@@ -184,18 +193,18 @@ const Game = {
     g.result = result;
     g.delta = 0;
 
-    const p = Store.profile;
+    const rating = Store.rating(g.format);
     /* a casual game abandoned before any move is not recorded */
     if (g.moves.length >= 2 || g.mode === 'ranked') {
       if (g.mode === 'ranked') {
-        g.delta = eloDelta(result === 'w' ? 1 : result === 'd' ? 0.5 : 0, p.games);
-        p.elo = Math.max(100, p.elo + g.delta);
-        p.best = Math.max(p.best, p.elo);
-        p.games++;
-        p.record[result]++;
+        g.delta = eloDelta(result === 'w' ? 1 : result === 'd' ? 0.5 : 0, rating.games);
+        rating.elo = Math.max(100, rating.elo + g.delta);
+        rating.best = Math.max(rating.best, rating.elo);
+        rating.games++;
+        rating.record[result]++;
       }
       Store.addGame({
-        at: Date.now(), mode: g.mode, result, colour: g.me, elo: p.elo, delta: g.delta, opponent: g.botElo,
+        at: Date.now(), mode: g.mode, format: g.timed ? g.format : null, result, colour: g.me, elo: rating.elo, delta: g.delta, opponent: g.botElo,
         moves: Math.ceil(g.moves.length / 2), accuracy: g.accuracy, reason: end.reason,
       });
     }
@@ -245,7 +254,7 @@ const Game = {
     if (!g) return;
     g.view = ply === g.moves.length ? -1 : ply;
     clearSelection(g);
-    this.paintBoard(); this.paintMoves(); this.paintActions();
+    this.paintBoard(); this.paintMoves(); this.paintActions(); this.paintCoach();
   },
   quit() { this.current = null; App.render(); },
   again() { App.actions[this.current.kind](); },
@@ -273,8 +282,9 @@ const Game = {
     const name = Engine.kind === 'stockfish' ? 'Stockfish' : t('engine.short');
     $('#pTop').innerHTML = '<span class="who"><i class="' + (bot ? 'b' : 'w') + '"></i>' + esc(name) + ' · ' + g.botElo +
       (g.thinking && !g.over ? ' <span class="chip">' + t('game.thinking') + '</span>' : '') + '</span><span class="clock" id="ck' + bot + '"></span>';
-    $('#pBot').innerHTML = '<span class="who"><i class="' + (g.me ? 'b' : 'w') + '"></i>' + t('game.you') + ' · ' + Store.profile.elo +
-      ' <span class="chip">' + t(g.mode === 'ranked' ? 'game.ranked' : 'game.casual') + '</span></span><span class="clock" id="ck' + g.me + '"></span>';
+    $('#pBot').innerHTML = '<span class="who"><i class="' + (g.me ? 'b' : 'w') + '"></i>' + t('game.you') + ' · ' + Store.rating(g.format).elo +
+      ' <span class="chip">' + t(g.mode === 'ranked' ? 'game.ranked' : 'game.casual') + ' · ' + t(g.timed ? FORMATS[g.format].label : 'format.untimed') + '</span></span>' +
+      '<span class="clock" id="ck' + g.me + '"></span>';
     this.paintClocks();
   },
 
@@ -284,8 +294,8 @@ const Game = {
     for (const c of [0, 1]) {
       const el = $('#ck' + c);
       if (!el) continue;
-      el.textContent = formatClock(g.clock[c]);
-      el.className = 'clock' + (g.running === c ? (g.clock[c] < LOW_TIME_MS ? ' low' : ' on') : '');
+      el.textContent = g.timed ? formatClock(g.clock[c]) : '∞';
+      el.className = 'clock' + (g.running === c ? (g.timed && g.clock[c] < LOW_TIME_MS ? ' low' : ' on') : '');
     }
   },
 
@@ -319,13 +329,16 @@ const Game = {
     if (!el) return;
     const opening = g.opening ? ' · ' + esc(openingName(openingById(g.opening))) : '';
     const box = (cls, label, body) => '<div class="card coach' + cls + '"' + (cls.includes('c-') ? ' aria-live="polite"' : '') + '><span class="label">' + label + '</span>' + body + '</div>';
-    if (!g.coachOn) {
+    /* a reviewed move of the player shows its rating, during the game with the coach, or after any game */
+    const reviewed = g.view > 0 ? g.moves[g.view - 1] : null;
+    const shown = reviewed && reviewed.by === 'me' && reviewed.cls && (g.coachOn || g.done) ? reviewed
+      : g.coachOn && g.view < 0 && g.coach && g.coach.rec && g.coach.rec.cls ? g.coach.rec : null;
+    if (shown) {
+      el.innerHTML = box(' c-' + shown.cls, t('coach.coach') + ' · ' + esc(localSan(shown.san)),
+        '<div class="ttl"><b>' + CLASSES[shown.cls] + '</b>' + t('class.' + shown.cls) + '<span class="chip">' + formatEval(shown.evalWhite) + '</span></div>' +
+        '<p>' + esc(t('comment.' + shown.cls)) + '</p>' + betterHtml(shown));
+    } else if (!g.coachOn) {
       el.innerHTML = box(' soft', t(g.mode === 'ranked' ? 'coach.ranked' : 'coach.noCoach') + opening, '<p class="muted small">' + t('coach.noFeedback') + '</p>');
-    } else if (g.coach && g.coach.rec && g.coach.rec.cls) {
-      const r = g.coach.rec;
-      el.innerHTML = box(' c-' + r.cls, t('coach.coach') + ' · ' + esc(localSan(r.san)),
-        '<div class="ttl"><b>' + CLASSES[r.cls] + '</b>' + t('class.' + r.cls) + '<span class="chip">' + formatEval(g.evalWhite) + '</span></div>' +
-        '<p>' + esc(t('comment.' + r.cls)) + '</p>');
     } else if (g.coach && g.coach.pending) {
       el.innerHTML = box('', t('coach.coach'), '<p class="muted">' + t('coach.analysing') + '</p>');
     } else {
@@ -346,7 +359,7 @@ const Game = {
       if (ply % 2 === 0 || i === 0) h += '<span class="n">' + (first + Math.floor(ply / 2)) + (ply % 2 ? '…' : '.') + '</span>';
       const rated = m.cls && showClass;
       h += '<button data-act="review" data-ply="' + (i + 1) + '"' + (shown === i + 1 ? ' aria-current="true"' : '') +
-        ' class="' + (rated && m.by === 'me' ? 'mine c-' + m.cls : '') + '"' + (rated ? ' title="' + t('class.' + m.cls) + '"' : '') + '>' +
+        ' class="' + (rated && m.by === 'me' ? 'mine c-' + m.cls : '') + '"' + (rated ? ' title="' + esc(t('class.' + m.cls) + (m.better ? ' · ' + localSan(m.better) : '')) + '"' : '') + '>' +
         esc(localSan(m.san)) + '</button>';
     });
     el.innerHTML = h || '<span class="muted small">' + t('game.movesEmpty') + '</span>';
@@ -372,7 +385,7 @@ const Game = {
     let h = '<div class="card glow result"><span class="label">' + esc(t('reason.' + g.over.reason)) + '</span>' +
       '<h2>' + t(RESULT_KEYS[g.result]) + '</h2>';
     if (g.mode === 'ranked') h += '<div class="row"><span class="delta ' + (g.delta > 0 ? 'up' : g.delta < 0 ? 'down' : '') + '">' + formatDelta(g.delta) + '</span>' +
-      '<span>' + t('result.newElo', { elo: Store.profile.elo }) + '</span></div>';
+      '<span>' + t('result.newElo', { elo: Store.rating(g.format).elo }) + '</span></div>';
     if (g.accuracy !== null) h += '<p>' + t('result.accuracy', { n: g.accuracy }) + '</p>';
     h += '<div class="tally">' + SUMMARY_CLASSES.map(c =>
       '<div class="c-' + c + '"><b>' + CLASSES[c] + '</b>' + t('class.' + c) + '<span class="k">' + (g.counts[c] || 0) + '</span></div>').join('') + '</div>';
@@ -382,30 +395,54 @@ const Game = {
   },
 
   /* ---- lobby ---- */
-  defaultLevel() { return Math.round(Store.profile.elo / 50) * 50; },
+  defaultLevel() { return Math.round(Store.rating(this.lobby.format).elo / 50) * 50; },
+  /* options for the three ways to start: ranked always has a clock, casual games follow the switch */
+  startRanked() { this.startWith({ mode: 'ranked', kind: 'ranked', coach: false, colour: randInt(2) }); },
+  startCoached() { this.startWith({ mode: 'casual', kind: 'coached', coach: true, colour: randInt(2) }); },
+  startCustom() {
+    const l = this.lobby, colour = { white: 0, black: 1 }[l.colour];
+    this.startWith({ mode: 'casual', kind: 'custom', coach: l.coach, colour: colour === undefined ? randInt(2) : colour, botElo: l.level || this.defaultLevel() });
+  },
+  startWith(o) {
+    const l = this.lobby;
+    this.start(Object.assign({ format: l.format, timed: o.mode === 'ranked' || l.casualClock, botElo: Store.rating(l.format).elo }, o));
+  },
+
   lobbyHtml() {
-    const p = Store.profile, l = this.lobby, level = l.level || this.defaultLevel();
+    const l = this.lobby, r = Store.rating(l.format), level = l.level || this.defaultLevel();
+    const seg = (act, attr, current, items, label) => '<div class="seg" role="group" aria-label="' + t(label) + '">' +
+      items.map(([value, key]) => '<button data-act="' + act + '" data-' + attr + '="' + value + '" aria-pressed="' + (current === value) + '">' + t(key) + '</button>').join('') + '</div>';
+    const formats = Object.keys(FORMATS).map(f => [f, FORMATS[f].label]);
     const colours = [['white', 'lobby.white'], ['random', 'lobby.random'], ['black', 'lobby.black']];
-    return '<div class="cols3">' +
-      '<div class="card glow"><span class="label">' + t('lobby.rankedLabel') + '</span>' +
-        '<div class="row between"><div class="elo">' + p.elo + '</div><div class="muted small right">' +
-        t('lobby.wdl', p.record) + '<br>' + t('lobby.record', { n: p.best }) + '</div></div>' +
-        '<p>' + t('lobby.rankedText', { k: eloK(p.games) / 2 }) + '</p>' +
-        (p.games < PLACEMENT_GAMES ? '<p class="muted small">' + t('lobby.placement', { n: PLACEMENT_GAMES - p.games }) + '</p>' : '') +
+    return '<div class="card soft lobbybar">' + seg('format', 'format', l.format, formats, 'lobby.format') +
+        '<label class="switch" for="clockSw"><input type="checkbox" id="clockSw"' + (l.casualClock ? ' checked' : '') + '><span>' + t('lobby.clockSwitch') + '</span></label></div>' +
+      '<div class="cols3">' +
+      '<div class="card glow"><span class="label">' + t('lobby.rankedLabel', { format: t(FORMATS[l.format].label) }) + '</span>' +
+        '<div class="row between"><div class="elo">' + r.elo + '</div><div class="muted small right">' +
+        t('lobby.wdl', r.record) + '<br>' + t('lobby.record', { n: r.best }) + '</div></div>' +
+        '<p>' + t('lobby.rankedText', { k: eloK(r.games) / 2 }) + '</p>' +
+        (r.games < PLACEMENT_GAMES ? '<p class="muted small">' + t('lobby.placement', { n: PLACEMENT_GAMES - r.games }) + '</p>' : '') +
         button('ranked', t('lobby.rankedBtn'), 'primary wide') + '</div>' +
       '<div class="card"><span class="label">' + t('lobby.coachLabel') + '</span><h2>' + t('lobby.coachTitle') + '</h2>' +
-        '<p>' + t('lobby.coachText') + '</p><p class="muted small">' + t('lobby.coachSub', { elo: p.elo }) + '</p>' +
+        '<p>' + t('lobby.coachText') + '</p><p class="muted small">' + t('lobby.coachSub', { elo: r.elo }) + '</p>' +
         button('coached', t('lobby.coachBtn'), 'wide') + '</div>' +
       '<div class="card"><span class="label">' + t('lobby.customLabel') + '</span>' +
         '<div class="row between"><label for="lvl">' + t('lobby.level') + '</label><span class="stat-num" id="lvlOut">' + level + '</span></div>' +
         '<input type="range" id="lvl" min="300" max="2500" step="50" value="' + level + '">' +
-        '<div class="seg" role="group" aria-label="' + t('lobby.color') + '">' +
-          colours.map(([c, key]) => '<button data-act="colour" data-colour="' + c + '" aria-pressed="' + (l.colour === c) + '">' + t(key) + '</button>').join('') + '</div>' +
+        seg('colour', 'colour', l.colour, colours, 'lobby.color') +
         '<label class="switch" for="coachSw"><input type="checkbox" id="coachSw"' + (l.coach ? ' checked' : '') + '><span>' + t('lobby.coachSwitch') + '</span></label>' +
         button('custom', t('lobby.customBtn'), 'wide') + '</div>' +
       '</div>';
   },
 };
+
+/* classes for which the coach names the engine's move, once the move is played */
+const SHOW_BETTER = ['excellent', 'good', 'inaccuracy', 'mistake', 'miss', 'blunder'];
+function betterHtml(rec) {
+  if (!rec.better) return '';
+  const [before, after] = t('coach.better', { san: '\u0000' }).split('\u0000');
+  return '<p class="better">' + esc(before) + '<b>' + esc(localSan(rec.better)) + '</b>' + esc(after || '') + '</p>';
+}
 
 const formatClock = ms => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const formatDelta = d => (d > 0 ? '+' : d < 0 ? '−' : '±') + Math.abs(d);
@@ -418,7 +455,7 @@ function formatEval(cp) {
 /* clocks */
 setInterval(() => {
   const g = Game.current;
-  if (!g || g.over || g.running < 0) return;
+  if (!g || g.over || g.running < 0 || !g.timed) return;
   Game.tick(g);
   if (g.clock[g.running] <= 0) return Game.finish(g, { winner: g.running ^ 1, reason: 'time' });
   Game.paintClocks();

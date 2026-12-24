@@ -88,7 +88,7 @@ for (const code of Object.keys(I18N)) {
 test('every key used by the interface exists', () => {
   const code = fs.readdirSync(path.join(SRC, 'ui')).map(f => fs.readFileSync(path.join(SRC, 'ui', f), 'utf8')).join('\n');
   const literal = [...code.matchAll(/\bt\('([\w.]+)'\s*[,)]/g)].map(m => m[1]);
-  const listed = [...code.matchAll(/'((?:lobby|result|drill|tactics|openings|game|coach|profile|engine|sound|board|learn)\.\w+)'(?!\s*\+)/g)].map(m => m[1]);
+  const listed = [...code.matchAll(/'((?:lobby|result|drill|tactics|openings|game|coach|profile|engine|sound|board|learn|format)\.\w+)'(?!\s*\+)/g)].map(m => m[1]);
   const dynamic = [
     ...Object.keys(G('CLASSES')).flatMap(c => ['class.' + c, 'comment.' + c]),
     ...['mate', 'stalemate', 'material', 'fifty', 'repetition', 'resign', 'time'].map(r => 'reason.' + r),

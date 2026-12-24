@@ -10,17 +10,20 @@ Good training tools (move-by-move feedback, opening drills, an opponent that mat
 
 ## What it does
 
-- **Ranked games, 10-minute rapid.** You start at 500 Elo and the engine plays at your current rating. Win and it gets stronger, lose and it eases off. Your Elo is the level of the engine you can hold your own against.
-- **Coach mode.** Every move you play is rated on the spot: brilliant, great, best, excellent, good, book, inaccuracy, mistake, miss or blunder. The coach never shows the best move, so you find out by playing.
+- **Ranked games, rapid (10 min) or blitz (3 min).** Each time control has its own Elo. You start at 500 and the engine plays at your current rating: win and it gets stronger, lose and it eases off. Your Elo is the level of the engine you can hold your own against.
+- **Coach mode.** Every move you play is rated on the spot: brilliant, great, best, excellent, good, book, inaccuracy, mistake, miss or blunder. The coach never gives the answer before you move; once you have played, it names the better move when there was one. Click any of your moves to see its rating again.
 - **Opening trainer.** 36 opening lines for White and Black, with an opening of the day. Replay each line move by move, then continue the position against the engine.
 - **Tactics trainer.** 20 middlegame puzzles across 11 themes (fork, pin, skewer, discovered attack, double check, back-rank mate, smothered mate, decoy, promotion, removing the defender, kiss of death), with a tactic of the day. The theme stays hidden until you ask for it or solve the puzzle.
 - **Understand, not just memorise.** Every opening explains its plan, its strengths, its weaknesses and the pieces that matter, with style tags (aggressive, solid, gambit, slow play…). Every tactic explains what it is, what it is for, when to look for it and which pieces make it work.
-- **Custom games.** Pick the engine level, your colour and whether the coach is on.
+- **Casual and custom games.** Pick the time control, the engine level, your colour, whether the coach is on, and play with or without a clock.
+- **Drag and drop** or tap-tap to move the pieces, with the mouse or a finger.
 - **Profile.** Elo curve, game history and accuracy, stored in your browser.
 - **Five languages.** English, French, Spanish, German and Italian. The page follows your browser language and falls back to English.
 - **Sounds** synthesised in the browser, original pixel-art pieces, works on phone and desktop.
 
 ![Coach rating a move](docs/coach.png)
+
+![The coach names the better move after a blunder](docs/coach-better.png)
 
 ![Opening trainer with its explanation](docs/openings.png)
 
@@ -51,7 +54,7 @@ src/
   data/                 openings.js, themes.js, tactics.js (generated, see tools/)
   i18n/                 i18n.js (t(), language detection) and one file per language
   ui/
-    util.js  board.js  pieces.js  sound.js  backdrop.js   shared helpers, board, sprites, sounds, background
+    util.js  board.js  pieces.js  sound.js  backdrop.js   helpers and time controls, board and drag and drop, sprites, sounds, background
     store.js            profile saved in localStorage, with hooks for extra scripts
     engine.js           Stockfish in a Web Worker, built-in engine as fallback
     coach.js            move ratings, bot move choice, Elo
@@ -84,12 +87,12 @@ The language picker lists every language it finds, so there is nothing else to w
 
 ## Limits
 
-- The Elo is a home-made scale. It is consistent inside betterchess but is not calibrated against chess.com, Lichess or FIDE ratings.
+- The Elo is a home-made scale, one per time control. It is consistent inside betterchess but is not calibrated against chess.com, Lichess or FIDE ratings.
 - The 20 puzzles were checked with the built-in engine, which is much weaker than Stockfish; two lines were checked by hand. Five of them are mirrored versions of others, so you also practise the patterns with Black.
 - Move ratings come from a short engine search, so they are less reliable than a full game review, and the "brilliant" label is a heuristic.
 - Progress is saved in the browser's local storage: it does not follow you to another browser or device, and clearing site data erases it.
 - A game in progress is lost if you reload the page.
-- Pieces move by tapping the piece, then the square. There is no drag and drop.
+- No premoves, and the clock has no increment.
 - Right-to-left languages are not supported yet.
 
 ## Licence
@@ -100,4 +103,4 @@ GPL-3.0, see `LICENSE`. Stockfish is GPL-3.0 software by the Stockfish developer
 
 ## En français
 
-betterchess est un entraîneur d'échecs gratuit qui tourne entièrement dans le navigateur, sans compte ni serveur. Il propose des parties classées de 10 minutes contre un moteur qui joue à ton Elo, un entraîneur qui note chaque coup sans jamais montrer le meilleur, 36 ouvertures et 20 exercices de tactique, chacun expliqué (plan, forces, faiblesses, pièces clés), des parties personnalisées et cinq langues. Pour l'utiliser, télécharge le dépôt et ouvre `index.html`, ou active GitHub Pages.
+betterchess est un entraîneur d'échecs gratuit qui tourne entièrement dans le navigateur, sans compte ni serveur. Il propose des parties classées en rapide (10 min) ou en blitz (3 min), avec un Elo séparé pour chaque cadence, contre un moteur qui joue à ton niveau, un entraîneur qui note chaque coup et donne le meilleur coup une fois que tu as joué, des parties amicales avec ou sans pendule, le glisser-déposer, 36 ouvertures et 20 exercices de tactique, chacun expliqué (plan, forces, faiblesses, pièces clés), des parties personnalisées et cinq langues. Pour l'utiliser, télécharge le dépôt et ouvre `index.html`, ou active GitHub Pages.

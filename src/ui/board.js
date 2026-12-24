@@ -82,3 +82,81 @@ function playMove(pos, m) {
   Sound.forMove(m, pos, captured);
   return captured;
 }
+
+/* Drag and drop, with the mouse or a finger. Pressing a square acts like a click (select the piece,
+ * or play the selected piece there); dragging the selected piece and releasing it on one of its
+ * target squares plays the move. A release anywhere else puts the piece back, still selected.
+ * The current screen provides square(sq) and state() (its selection: sel, targets).
+ */
+const Drag = {
+  from: -1, startX: 0, startY: 0, wasSelected: false, moved: false, ghost: null,
+
+  screen() { return SCREENS[App.view()]; },
+
+  down(e) {
+    const el = e.target.closest('.board .sq');
+    if (!el || e.button !== 0) return;
+    const screen = this.screen(), state = screen.state && screen.state();
+    if (!state) return;
+    e.preventDefault(); // no text selection, no focus ring while dragging
+    const sq = +el.dataset.sq;
+    this.wasSelected = state.sel === sq;
+    if (!this.wasSelected) screen.square(sq);
+    const after = screen.state();
+    if (!after || after.sel !== sq) return; // it was a move, or not a piece of the player
+    Object.assign(this, { from: sq, startX: e.clientX, startY: e.clientY, moved: false });
+  },
+
+  move(e) {
+    if (this.from < 0) return;
+    if (!this.moved) {
+      if (Math.hypot(e.clientX - this.startX, e.clientY - this.startY) < 5) return;
+      this.lift();
+    }
+    this.ghost.style.left = e.clientX + 'px';
+    this.ghost.style.top = e.clientY + 'px';
+  },
+
+  /* the piece leaves its square and follows the pointer */
+  lift() {
+    const square = $('.board [data-sq="' + this.from + '"]'), piece = square && square.querySelector('.pc');
+    if (!piece) { this.from = -1; return; }
+    this.moved = true;
+    const size = square.getBoundingClientRect().width;
+    this.ghost = document.createElement('div');
+    this.ghost.className = 'drag-ghost';
+    this.ghost.style.width = this.ghost.style.height = size + 'px';
+    this.ghost.innerHTML = '<i class="' + piece.className + '"></i>';
+    document.body.appendChild(this.ghost);
+    piece.classList.add('lifted');
+  },
+
+  up(e) {
+    if (this.from < 0) return;
+    const from = this.from, screen = this.screen(), state = screen.state && screen.state();
+    this.from = -1;
+    if (this.ghost) { this.ghost.remove(); this.ghost = null; }
+    if (!state) return;
+    if (!this.moved) {
+      if (this.wasSelected) screen.square(from); // second click on the selected piece: unselect it
+      return;
+    }
+    const target = document.elementFromPoint(e.clientX, e.clientY), el = target && target.closest('.board .sq');
+    const to = el ? +el.dataset.sq : -1;
+    if (to !== from && state.sel === from && state.targets.includes(to)) screen.square(to);
+    else { const piece = $('.board .pc.lifted'); if (piece) piece.classList.remove('lifted'); }
+  },
+
+  cancel() {
+    if (this.from < 0) return;
+    this.from = -1;
+    if (this.ghost) { this.ghost.remove(); this.ghost = null; }
+    const piece = $('.board .pc.lifted');
+    if (piece) piece.classList.remove('lifted');
+  },
+};
+
+document.addEventListener('pointerdown', e => Drag.down(e));
+document.addEventListener('pointermove', e => Drag.move(e));
+document.addEventListener('pointerup', e => Drag.up(e));
+document.addEventListener('pointercancel', () => Drag.cancel());
