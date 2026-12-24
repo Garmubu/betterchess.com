@@ -1,13 +1,14 @@
 /* Shared logic of the exercises where the player must find the moves of a known line:
- * opening drills (openings.js) and tactics puzzles (tactics.js).
+ * opening drills (openings.js), tactics puzzles (tactics.js) and the player's own mistakes (retry.js).
  *
  * A trainer holds a position and a line (SAN moves, player and opponent alternating).
  * The player's moves are checked against the line; the opponent's replies are played
  * automatically. The screen object owning the trainer provides:
  *   isActive(tr)         false once the trainer was replaced or closed
- *   accepts(tr, san, expected, isLast)
+ *   accepts(tr, m, san, expected, isLast)   true, false, or a promise when the engine must be asked
  *   messages             { good, wrong } i18n keys, with {san}
  *   finished(tr)         record the result
+ *   missed(tr)           optional: called after each wrong move
  *   paint()
  */
 const REPLY_DELAY = 500;
@@ -36,14 +37,24 @@ const Trainer = {
     else tr.screen.paint();
   },
 
-  tryMove(tr, m) {
-    const s = tr.screen, expected = tr.line[tr.idx], san = tr.pos.san(m), isLast = tr.idx === tr.line.length - 1;
+  async tryMove(tr, m) {
+    const s = tr.screen, san = tr.pos.san(m);
     clearSelection(tr);
-    if (!s.accepts(tr, san, expected, isLast)) {
+    let accepted = s.accepts(tr, m, san, tr.line[tr.idx], tr.idx === tr.line.length - 1);
+    if (accepted instanceof Promise) {
+      tr.busy = true;
+      tr.msg = { ok: true, text: t('drill.checking', { san: localSan(san) }) };
+      s.paint();
+      accepted = await accepted;
+      if (!s.isActive(tr)) return;
+      tr.busy = false;
+    }
+    if (!accepted) {
       Sound.play('wrong');
       tr.errors++;
       tr.errorsHere++;
       tr.msg = { ok: false, text: t(s.messages.wrong, { san: localSan(san) }) };
+      if (s.missed) s.missed(tr);
       /* second miss on the same move: outline the piece to move */
       if (tr.errorsHere >= 2) tr.hint = Move.from(this.expected(tr));
       return s.paint();
@@ -102,6 +113,7 @@ const Trainer = {
   continueAgainstEngine(tr, opening) {
     Game.startWith({ mode: 'casual', kind: 'coached', coach: true, colour: tr.me, fen: tr.pos.fen(), opening });
   },
+  gameOver(tr) { return !tr.pos.legal().length; },
 
   /* ---- screen parts ---- */
   html(withBar) {

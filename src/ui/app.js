@@ -2,7 +2,7 @@
  * Buttons say what they do with data-act="<action>" (plus data-* arguments); App.actions maps
  * each action to its handler, so the markup never holds inline JavaScript.
  */
-const SCREENS = { play: Game, openings: Openings, tactics: Tactics, profile: Profile };
+const SCREENS = { play: Game, openings: Openings, tactics: Tactics, review: Review, profile: Profile };
 
 const App = {
   view() {
@@ -26,7 +26,7 @@ const App = {
   /* re-render unless the player is in the middle of a game or an exercise (used after a sync) */
   refreshIfIdle() {
     this.applyLang();
-    if (!Game.current && !Openings.drill && !Tactics.puzzle) this.render();
+    if (!Game.current && !Openings.drill && !Tactics.puzzle && !Review.current && !Retry.current) this.render();
     else if (this.view() === 'profile') this.render();
   },
 
@@ -70,16 +70,20 @@ const App = {
     format(el) { Game.lobby.format = el.dataset.format; Game.lobby.level = null; App.render(); },
     colour(el) { Game.lobby.colour = el.dataset.colour; App.render(); },
     promote: el => Game.promote(+el.dataset.move),
-    review: el => Game.review(+el.dataset.ply),
+    review: el => { const ply = +el.dataset.ply; if (App.view() === 'review') Review.goTo(ply); else Game.review(ply); },
     live: () => Game.current && Game.review(Game.current.moves.length),
     undo: () => Game.undo(),
     resign: () => Game.resign(),
     again: () => Game.again(),
+    analyse: () => Game.analyse(),
     lobby: () => Game.quit(),
 
     /* openings */
     drill(el) { Openings.start(el.dataset.id); scrollTo(0, 0); },
-    'drill-again': withDrill(d => Openings.start(d.op.id)),
+    'drill-again': withDrill(d => Openings.start(d.op.id, d.n, d.reviewing)),
+    'drill-next': withDrill(d => Openings.start(d.op.id)),
+    'drill-pick': (el) => { const d = Openings.drill; if (d) Openings.start(d.op.id, +el.dataset.n, d.reviewing); },
+    'drill-review': () => { Openings.startReview(); scrollTo(0, 0); },
     'drill-quit': withDrill(() => Openings.quit()),
     'drill-line': withDrill(() => Openings.toggleLine()),
     'drill-hint': withDrill(d => Trainer.hint(d)),
@@ -87,14 +91,41 @@ const App = {
     'drill-play': withDrill(d => Trainer.continueAgainstEngine(d, d.op.id)),
 
     /* tactics */
-    puzzle(el) { Tactics.start(el.dataset.id); scrollTo(0, 0); },
-    'puzzle-again': withPuzzle(z => Tactics.start(z.x.id)),
-    'puzzle-next': withPuzzle(() => { Tactics.next(); scrollTo(0, 0); }),
+    puzzle: el => Tactics.start(el.dataset.id),
+    'puzzle-rated': () => Tactics.startRated(),
+    'puzzle-review': () => Tactics.startReview(),
+    'puzzle-practise': el => Tactics.startTheme(el.dataset.theme),
+    'puzzle-again': withPuzzle(() => Tactics.again()),
+    'puzzle-next': withPuzzle(() => Tactics.next()),
     'puzzle-quit': withPuzzle(() => Tactics.quit()),
     'puzzle-theme': withPuzzle(() => Tactics.revealTheme()),
     'puzzle-hint': withPuzzle(z => Trainer.hint(z)),
     'puzzle-show': withPuzzle(() => Tactics.showMove()),
     'puzzle-play': withPuzzle(z => Trainer.continueAgainstEngine(z, null)),
+
+    /* analysis */
+    'review-open': el => Review.openEntry(Store.profile.history[+el.dataset.index]),
+    'review-close': () => Review.close(),
+    'review-flip': () => Review.flip(),
+    'review-side': el => Review.setSide(+el.dataset.colour),
+    'review-replay': () => Review.replay(),
+    'step-first': () => Review.goTo(0),
+    'step-back': () => Review.move(-1),
+    'step-forward': () => Review.move(1),
+    'step-last': () => Review.goTo(Infinity),
+    graph: (el, e) => Review.graphClick(el, e),
+    'pgn-open': () => Review.openPgn($('#pgnText').value),
+    'pgn-copy': () => Review.copyPgn(),
+    'pgn-save': () => Review.downloadPgn(),
+
+    /* mistakes to replay */
+    'retry-due': () => Retry.start(Mistakes.due()),
+    'retry-next': withRetry(() => Retry.next()),
+    'retry-again': withRetry(() => Retry.again()),
+    'retry-quit': withRetry(() => Retry.quit()),
+    'retry-hint': withRetry(z => Trainer.hint(z)),
+    'retry-show': withRetry(z => { if (Trainer.showMove(z)) Retry.paint(); }),
+    'retry-play': withRetry(z => Trainer.continueAgainstEngine(z, null)),
 
     /* profile */
     reset: () => Profile.reset(),
@@ -103,6 +134,7 @@ const App = {
 
 function withDrill(fn) { return () => { if (Openings.drill) fn(Openings.drill); }; }
 function withPuzzle(fn) { return () => { if (Tactics.puzzle) fn(Tactics.puzzle); }; }
+function withRetry(fn) { return () => { if (Retry.current) fn(Retry.current); }; }
 
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]');
@@ -115,6 +147,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   if (e.target.id === 'coachSw') Game.lobby.coach = e.target.checked;
   if (e.target.id === 'clockSw') Game.lobby.casualClock = e.target.checked;
+  if (e.target.id === 'pgnFile' && e.target.files[0]) e.target.files[0].text().then(text => Review.openPgn(text));
   if (e.target.id === 'langSel') { Store.profile.lang = e.target.value; Store.save(); App.applyLang(); App.render(); }
 });
 window.addEventListener('hashchange', () => { App.render(); scrollTo(0, 0); });

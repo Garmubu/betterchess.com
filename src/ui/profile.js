@@ -16,28 +16,32 @@ const Profile = {
       label(12, Math.max(...pts)) + label(H - 3, Math.min(...pts)) + '</svg>';
   },
 
+  /* one game of the history; end: HTML shown at the end of the row */
+  gameRow(x, end) {
+    return '<li><span class="r ' + x.result + '">' + t(RESULT_KEYS[x.result]) + '</span>' +
+      '<span class="grow">' + esc(t('profile.row', { color: sideName(x.colour), opp: x.opponent, n: x.moves, reason: t('reason.' + x.reason) })) +
+      (x.accuracy !== null && x.accuracy !== undefined ? ' · ' + x.accuracy + ' %' : '') +
+      '<br><span class="muted small">' + formatLabel(x.format) + '</span></span>' + end + '</li>';
+  },
+
   html() {
     const p = Store.profile;
-    const ratingCard = (format, i) => {
-      const r = p.ratings[format], ranked = p.history.filter(x => x.mode === 'ranked' && x.format === format);
-      return '<div class="card' + (i ? '' : ' glow') + '"><span class="label">' + t('profile.elo') + ' · ' + t(FORMATS[format].label) + '</span>' +
+    const ratingCard = (rating, i) => {
+      const r = p.ratings[rating], ranked = p.history.filter(x => x.mode === 'ranked' && x.format && FORMATS[x.format].rating === rating);
+      return '<div class="card' + (i ? '' : ' glow') + '"><span class="label">' + t('profile.elo') + ' · ' + t('format.' + rating) + '</span>' +
         '<div class="row between"><div class="elo">' + r.elo + '</div><div class="muted small right">' +
         t('profile.ratingLine', { games: r.games, best: r.best }) + '<br>' + t('profile.wdl', r.record) + '</div></div>' +
         this.eloChart(ranked) + '</div>';
     };
-    const games = p.history.slice(-12).reverse().map(x =>
-      '<li><span class="r ' + x.result + '">' + t(RESULT_KEYS[x.result]) + '</span>' +
-      '<span class="grow">' + esc(t('profile.row', { color: sideName(x.colour), opp: x.opponent, n: x.moves, reason: t('reason.' + x.reason) })) +
-      (x.accuracy !== null && x.accuracy !== undefined ? ' · ' + x.accuracy + ' %' : '') +
-      '<br><span class="muted small">' + t(x.format ? FORMATS[x.format].label : 'format.untimed') + '</span></span>' +
-      '<span class="chip">' + (x.mode === 'ranked' ? formatDelta(x.delta) : t('game.casual')) + '</span></li>').join('');
+    const chip = x => '<span class="chip">' + (x.mode === 'ranked' ? formatDelta(x.delta) : t('game.casual')) + '</span>';
+    const games = p.history.slice(-12).reverse().map(x => this.gameRow(x, chip(x))).join('');
     const stat = (label, value, total) => '<div class="card"><span class="label">' + t(label) + '</span><span class="stat-num">' + value +
       (total ? '<small class="muted"> / ' + total + '</small>' : '') + '</span></div>';
     const engineNote = Engine.kind === 'stockfish' ? t('engine.noteSf', { name: esc(Engine.name) }) : t('engine.noteMini');
 
-    return '<div class="cols"><div class="stack">' + Object.keys(FORMATS).map(ratingCard).join('') +
+    return '<div class="cols"><div class="stack">' + RATINGS.map(ratingCard).join('') +
         '<div class="stats">' + stat('profile.openings', Store.solvedCount('openings', OPENINGS), OPENINGS.length) +
-          stat('profile.tactics', Store.solvedCount('tactics', TACTICS), TACTICS.length) + '</div></div>' +
+          stat('profile.tacticsElo', p.puzzles.elo) + '</div></div>' +
       '<div class="stack"><div class="card"><span class="label">' + t('profile.last') + '</span>' +
         (games ? '<ul class="hist">' + games + '</ul>' : '<p class="muted">' + t('profile.none') + '</p>') + '</div>' +
         '<p class="muted small">' + t(Store.synced ? 'profile.synced' : 'profile.local') + ' ' + engineNote + '</p>' +

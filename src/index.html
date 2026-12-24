@@ -1,12 +1,16 @@
 <!DOCTYPE html>
-<!-- Development page: open it directly in a browser, no build needed.
-     `node build.js` inlines every file below into the single ../index.html. -->
+<!-- Development page: works as it is, no build needed (serve the folder, or just open the file).
+     `node build.js` inlines the stylesheet and the scripts below into dist/index.html. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>betterchess</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Pixelify+Sans:wght@400..700&display=swap">
+<meta name="description" content="A free chess trainer in your browser: games against Stockfish at your level, a live coach, game review, openings and tactics.">
+<meta name="theme-color" content="#060b08">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -26,12 +30,14 @@
   <button data-act="nav" data-view="play"><svg viewBox="0 0 11 11" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><rect x="5" y="0" width="1" height="3"/><rect x="4" y="1" width="3" height="1"/><rect x="3" y="3" width="5" height="1"/><rect x="2" y="4" width="7" height="3"/><rect x="3" y="7" width="5" height="1"/><rect x="2" y="8" width="7" height="1"/><rect x="1" y="9" width="9" height="2"/></svg><span></span></button>
   <button data-act="nav" data-view="openings"><svg viewBox="0 0 11 11" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="1" width="4" height="8"/><rect x="6" y="1" width="4" height="8"/><rect x="5" y="2" width="1" height="8"/><rect x="1" y="9" width="9" height="1"/></svg><span></span></button>
   <button data-act="nav" data-view="tactics"><svg viewBox="0 0 11 11" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="1" width="2" height="2"/><rect x="4" y="1" width="2" height="2"/><rect x="7" y="1" width="2" height="2"/><rect x="2" y="4" width="7" height="1"/><rect x="5" y="4" width="1" height="6"/><rect x="3" y="9" width="5" height="1"/><rect x="1" y="10" width="9" height="1"/></svg><span></span></button>
+  <button data-act="nav" data-view="review"><svg viewBox="0 0 11 11" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="0" width="4" height="1"/><rect x="1" y="1" width="1" height="1"/><rect x="6" y="1" width="1" height="1"/><rect x="0" y="2" width="1" height="4"/><rect x="7" y="2" width="1" height="4"/><rect x="1" y="6" width="1" height="1"/><rect x="6" y="6" width="1" height="1"/><rect x="2" y="7" width="4" height="1"/><rect x="7" y="7" width="2" height="2"/><rect x="9" y="9" width="2" height="2"/></svg><span></span></button>
   <button data-act="nav" data-view="profile"><svg viewBox="0 0 11 11" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="8" width="2" height="2"/><rect x="4" y="5" width="2" height="5"/><rect x="7" y="2" width="2" height="8"/><rect x="0" y="10" width="11" height="1"/></svg><span></span></button>
 </div></nav>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<!-- chess rules and data -->
+<!-- chess rules and data (data/puzzles.js is loaded on demand, see ui/bank.js) -->
 <script src="chess/core.js"></script>
+<script src="chess/pgn.js"></script>
 <script src="data/openings.js"></script>
 <script src="data/themes.js"></script>
 <script src="data/tactics.js"></script>
@@ -51,10 +57,14 @@
 <script src="ui/coach.js"></script>
 <script src="ui/book.js"></script>
 <script src="ui/board.js"></script>
+<script src="ui/notation.js"></script>
 <script src="ui/learn.js"></script>
 <script src="ui/game.js"></script>
 <script src="ui/trainer.js"></script>
+<script src="ui/retry.js"></script>
+<script src="ui/review.js"></script>
 <script src="ui/openings.js"></script>
+<script src="ui/bank.js"></script>
 <script src="ui/tactics.js"></script>
 <script src="ui/profile.js"></script>
 <script src="ui/app.js"></script>

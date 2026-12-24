@@ -6,6 +6,7 @@
  *   targets    squares the selected piece can go to
  *   hint       square to outline (-1: none) arrow     [from, to] to draw
  *   badge      { sq, cls } coach badge      promo     moves to choose from, shows the promotion picker
+ *   premove    [from, to] waiting for the opponent's move
  */
 function drawBoard(el, v) {
   const pos = v.pos, check = pos.inCheck() ? pos.kingSquare() : -1;
@@ -18,8 +19,9 @@ function drawBoard(el, v) {
     if (v.sel === sq) cls += ' sel';
     if (check === sq) cls += ' chk';
     if (v.hint === sq) cls += ' hint';
+    if (v.premove && v.premove.includes(sq)) cls += ' pre';
     h += '<button class="' + cls + '" data-act="square" data-sq="' + sq + '" aria-label="' + Chess.sqName(sq) + '">';
-    if (piece) h += pieceIcon(piece & 7, colourOf(piece));
+    if (piece) h += pieceIcon(piece & 7, colourOf(piece), null, Drag.moved && Drag.from === sq);
     if (v.targets && v.targets.includes(sq)) h += '<i class="' + (piece ? 'ring' : 'dot') + '"></i>';
     if (v.badge && v.badge.sq === sq) h += '<b class="bdg c-' + v.badge.cls + '">' + CLASSES[v.badge.cls] + '</b>';
     if (col === 0) h += '<span class="co r">' + (rank + 1) + '</span>';
@@ -31,10 +33,10 @@ function drawBoard(el, v) {
   el.innerHTML = h;
 }
 
-/* type: 1..6 or a letter of "pnbrqk"; colour: 0 white, 1 black */
-function pieceIcon(type, colour, title) {
+/* type: 1..6 or a letter of "pnbrqk"; colour: 0 white, 1 black; lifted: it is being dragged */
+function pieceIcon(type, colour, title, lifted) {
   const letter = typeof type === 'number' ? ' pnbrqk'[type] : type;
-  return '<i class="pc ' + (colour ? 'b' : 'w') + letter + '"' + (title ? ' title="' + esc(title) + '"' : '') + '></i>';
+  return '<i class="pc ' + (colour ? 'b' : 'w') + letter + (lifted ? ' lifted' : '') + '"' + (title ? ' title="' + esc(title) + '"' : '') + '></i>';
 }
 
 function arrowSvg([from, to], flip) {
@@ -70,6 +72,31 @@ function pickMove(sel, pos, sq, me) {
     sel.targets = sel.legal.filter(m => Move.from(m) === sq).map(Move.to);
   } else clearSelection(sel);
   return null;
+}
+/* Where a piece could go if the board were empty: the targets offered for a premove. */
+function premoveTargets(pos, sq) {
+  const piece = pos.get(sq), type = piece & 7, black = colourOf(piece), rank = sq >> 4, out = [];
+  for (let to = 0; to < 120; to++) {
+    if ((to & 0x88) || to === sq) continue;
+    const files = Math.abs((to & 7) - (sq & 7)), dr = (to >> 4) - rank, ranks = Math.abs(dr), forward = black ? -dr : dr;
+    const diagonal = files === ranks, straight = !files || !ranks;
+    const ok = [null,
+      (forward === 1 && files <= 1) || (forward === 2 && !files && rank === (black ? 6 : 1)),
+      files * ranks === 2,
+      diagonal,
+      straight,
+      diagonal || straight,
+      Math.max(files, ranks) === 1 || (!ranks && files === 2 && (sq & 7) === 4 && rank === (black ? 7 : 0)),
+    ][type];
+    if (ok) out.push(to);
+  }
+  return out;
+}
+/* The position changed under a selected piece: offer its new targets, or drop the selection. */
+function refreshSelection(sel, pos, me) {
+  const sq = sel.sel, piece = sq >= 0 ? pos.get(sq) : 0;
+  clearSelection(sel);
+  if (piece && colourOf(piece) === me) pickMove(sel, pos, sq, me);
 }
 function clearSelection(sel) { sel.sel = -1; sel.targets = []; }
 const newSelection = () => ({ sel: -1, targets: [], legal: [] });
@@ -112,6 +139,7 @@ const Drag = {
     if (!this.moved) {
       if (Math.hypot(e.clientX - this.startX, e.clientY - this.startY) < 5) return;
       this.lift();
+      if (!this.ghost) return;
     }
     this.ghost.style.left = e.clientX + 'px';
     this.ghost.style.top = e.clientY + 'px';
@@ -134,26 +162,27 @@ const Drag = {
   up(e) {
     if (this.from < 0) return;
     const from = this.from, screen = this.screen(), state = screen.state && screen.state();
-    this.from = -1;
-    if (this.ghost) { this.ghost.remove(); this.ghost = null; }
+    const dragged = this.moved;
+    this.drop();
     if (!state) return;
-    if (!this.moved) {
+    if (!dragged) {
       if (this.wasSelected) screen.square(from); // second click on the selected piece: unselect it
       return;
     }
     const target = document.elementFromPoint(e.clientX, e.clientY), el = target && target.closest('.board .sq');
     const to = el ? +el.dataset.sq : -1;
     if (to !== from && state.sel === from && state.targets.includes(to)) screen.square(to);
-    else { const piece = $('.board .pc.lifted'); if (piece) piece.classList.remove('lifted'); }
   },
 
-  cancel() {
-    if (this.from < 0) return;
+  /* the drag is over: put the piece back on its square */
+  drop() {
     this.from = -1;
+    this.moved = false;
     if (this.ghost) { this.ghost.remove(); this.ghost = null; }
     const piece = $('.board .pc.lifted');
     if (piece) piece.classList.remove('lifted');
   },
+  cancel() { if (this.from >= 0) this.drop(); },
 };
 
 document.addEventListener('pointerdown', e => Drag.down(e));

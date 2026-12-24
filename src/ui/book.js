@@ -7,14 +7,16 @@ const Book = {
 
   build() {
     for (const o of OPENINGS) {
-      const pos = Chess.create();
-      o.line = o.moves.split(' ');
-      for (const san of o.line) {
-        const m = pos.fromSan(san);
-        if (!m) throw new Error('Illegal move ' + san + ' in opening ' + o.id);
-        addTo(this.moves, pos.key(), Chess.uci(m));
-        pos.make(m);
-        addTo(this.openings, pos.key(), o.id);
+      o.lines = [o.moves, ...o.variants].map(line => line.split(' '));
+      for (const line of o.lines) {
+        const pos = Chess.create();
+        for (const san of line) {
+          const m = pos.fromSan(san);
+          if (!m) throw new Error('Illegal move ' + san + ' in opening ' + o.id);
+          addTo(this.moves, pos.key(), Chess.uci(m));
+          pos.make(m);
+          addTo(this.openings, pos.key(), o.id);
+        }
       }
     }
     function addTo(map, key, value) {

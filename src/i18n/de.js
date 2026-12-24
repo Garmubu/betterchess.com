@@ -9,6 +9,7 @@ I18N.de = {
     "nav.openings": "Eröffnungen",
     "nav.profile": "Profil",
     "nav.tactics": "Taktik",
+    "nav.review": "Analyse",
 
     "language": "Sprache",
 
@@ -19,6 +20,11 @@ I18N.de = {
     "engine.short": "Engine",
     "engine.noteSf": "Gegner und Analyse: {name}, in deinem Browser.",
     "engine.noteMini": "Stockfish ist gerade nicht geladen. Die schwächere eingebaute Engine (höchstens etwa 1500) springt ein.",
+
+    "format.rapid": "Schnellschach",
+    "format.blitz": "Blitz",
+    "format.untimed": "Ohne Uhr",
+    "format.bullet": "Bullet",
 
     "board.promotion": "Umwandlung",
     "board.cancel": "Abbrechen",
@@ -91,6 +97,7 @@ I18N.de = {
     "result.review": "Tippe auf einen Zug in der Liste, um die Stellung anzusehen.",
     "result.again": "Noch einmal",
     "result.back": "Zurück",
+    "result.analyse": "Partie analysieren",
 
     "lobby.rankedLabel": "Gewertet · {format}",
     "lobby.record": "Bestwert {n}",
@@ -112,9 +119,6 @@ I18N.de = {
     "lobby.coachSwitch": "Trainer live",
     "lobby.format": "Bedenkzeit",
     "lobby.clockSwitch": "Uhr in freien Partien",
-    "format.rapid": "Schnellschach 10 Min",
-    "format.blitz": "Blitz 3 Min",
-    "format.untimed": "Ohne Uhr",
     "lobby.customBtn": "Partie starten",
 
     "openings.daily": "Eröffnung des Tages",
@@ -124,10 +128,15 @@ I18N.de = {
     "openings.doneCount": "{a} / {b} geschafft",
     "openings.withWhite": "Mit Weiß",
     "openings.withBlack": "Mit Schwarz",
-    "openings.moves": "{n} Züge",
     "openings.ok": "geschafft ×{n}",
     "openings.retry": "wiederholen",
     "openings.new": "neu",
+    "openings.mainLine": "Hauptvariante",
+    "openings.lines": "{a} / {b} Varianten",
+    "openings.pickLine": "Variante zum Üben",
+    "openings.due": ["{n} Variante zu wiederholen", "{n} Varianten zu wiederholen"],
+    "openings.dueText": "Eine Variante mit Fehlern kommt sofort wieder. Eine gekonnte kommt immer später wieder: nach 1, 3, 7, 16 Tagen …",
+    "openings.dueBtn": "Wiederholen",
 
     "drill.good": "Gut gespielt: {san}",
     "drill.wrong": "{san} ist nicht der Zug dieser Variante. Versuch es noch einmal.",
@@ -147,9 +156,12 @@ I18N.de = {
     "drill.showLine": "Ganze Variante zeigen",
     "drill.restart": "Neu starten",
     "drill.quit": "Beenden",
+    "drill.checking": "{san}… wird geprüft",
+    "drill.nextLine": "Nächste Variante",
+    "drill.nextReview": "Nächste Wiederholung",
 
     "tactics.daily": "Taktik des Tages",
-    "tactics.intro": "Jede Aufgabe beginnt in einer Mittelspielstellung. Finde die Gewinnfortsetzung und lies dann, warum sie funktioniert.",
+    "tactics.intro": "Wähle ein Motiv, lies, warum es funktioniert, und übe es auf deinem Niveau.",
     "tactics.solve": "Lösen",
     "tactics.themes": "Themen",
     "tactics.count": "{a} / {b} gelöst",
@@ -172,6 +184,20 @@ I18N.de = {
     "tactics.theme": "Thema: {th}",
     "tactics.next": "Nächste Aufgabe",
     "tactics.list": "Alle Aufgaben",
+    "tactics.prompt": "Finde die gewinnende Fortsetzung.",
+    "tactics.bankPuzzle": "Aufgabe {id}",
+    "tactics.ratedLabel": "Gewertete Aufgaben",
+    "tactics.ratedLine": "{n} gespielt<br>Rekord {best}",
+    "tactics.ratedText": "Stellungen aus echten Partien, passend zu deinem Niveau. Ein Fehler oder ein Tipp, und die Aufgabe ist verloren.",
+    "tactics.ratedBtn": "Gewertete Aufgabe lösen",
+    "tactics.due": ["{n} Aufgabe zu wiederholen", "{n} Aufgaben zu wiederholen"],
+    "tactics.dueText": "Nicht gelöste Aufgaben kommen hier wieder, bis du sie ohne Hilfe findest.",
+    "tactics.dueBtn": "Wiederholen",
+    "tactics.practise": "Dieses Motiv üben",
+    "tactics.newElo": "Taktik-Elo: <b>{elo}</b>",
+    "tactics.rating": "Niveau {n}",
+    "tactics.reviewDone": "Wiederholung beendet",
+    "tactics.bankError": "Die Aufgaben konnten nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
 
     "theme.fork": "Gabel",
     "theme.pin": "Fesselung",
@@ -184,6 +210,10 @@ I18N.de = {
     "theme.promotion": "Umwandlung",
     "theme.removal": "Beseitigung des Verteidigers",
     "theme.kiss": "Kussmatt",
+    "theme.hanging": "Ungedeckte Figur",
+    "theme.mate": "Mattangriff",
+    "theme.deflection": "Ablenkung",
+    "theme.trapped": "Gefangene Figur",
 
     "tag.attack": "Angriffslustig",
     "tag.sharp": "Scharf",
@@ -205,6 +235,52 @@ I18N.de = {
     "learn.why": "Wozu sie dient",
     "learn.when": "Wann man sie sucht",
 
+    "retry.title": "Dein Fehler, neu gespielt",
+    "retry.home": "Deine Fehler, eine zweite Chance",
+    "retry.homeText": "Die Seite merkt sich die Stellungen, in denen du danebengegriffen hast, und legt sie dir wieder vor, bis du etwas Besseres findest.",
+    "retry.start": ["{n} Fehler neu spielen", "{n} Fehler neu spielen"],
+    "retry.later": ["Heute nichts zu wiederholen. {n} Stellung kommt in den nächsten Tagen wieder.", "Heute nichts zu wiederholen. {n} Stellungen kommen in den nächsten Tagen wieder."],
+    "retry.none": "Spiele eine Partie: deine Fehler erscheinen dann hier.",
+    "retry.left": ["{n} Stellung", "{n} Stellungen"],
+    "retry.goal": "Finde etwas Besseres",
+    "retry.played": "In dieser Stellung hast du {san} gespielt ({cls}).",
+    "retry.prompt": "Mehrere Züge können passen.",
+    "retry.good": "Viel besser: {san}",
+    "retry.wrong": "{san} reicht nicht. Es gibt etwas Besseres.",
+    "retry.clean": "Auf Anhieb gefunden.",
+    "retry.found": "Gefunden. Diese Stellung kommt wieder.",
+    "retry.best": "Die Wahl der Engine war {san}.",
+    "retry.next": "Nächster Fehler",
+    "retry.skip": "Überspringen",
+    "retry.back": "Beenden",
+
+    "review.title": "Analyse",
+    "review.start": "Gehe mit den Pfeilen Zug für Zug vor oder tippe auf die Kurve, um direkt zu einer Stelle zu springen.",
+    "review.importLabel": "Importieren",
+    "review.import": "Eine anderswo gespielte Partie analysieren",
+    "review.importText": "Füge hier das PGN der Partie ein. Auf chess.com: Teilen, dann PGN. Auf Lichess: Reiter „FEN & PGN“.",
+    "review.analyse": "Analysieren",
+    "review.file": "Datei öffnen",
+    "review.empty": "In diesem Text wurde kein Zug gefunden. Benötigt wird ein PGN mit Zügen wie „1. e4 e5“.",
+    "review.illegal": "Der Zug {san}, Nummer {n}, ist in dieser Partie nicht möglich. Das PGN ist wahrscheinlich unvollständig.",
+    "review.several": "{n} Partien in dieser Datei: die erste ist geöffnet.",
+    "review.copied": "PGN kopiert",
+    "review.side": "Welche Seite hattest du?",
+    "review.sideText": "Deine Fehler werden gespeichert, damit du sie neu spielen kannst.",
+    "review.first": "Anfang",
+    "review.back": "Voriger Zug",
+    "review.forward": "Nächster Zug",
+    "review.last": "Ende",
+    "review.flip": "Brett drehen",
+    "review.copy": "PGN kopieren",
+    "review.save": "PGN herunterladen",
+    "review.close": "Schließen",
+    "review.accuracy": "Genauigkeit",
+    "review.progress": "Analyse: {a} / {b} Züge",
+    "review.keys": "Schlüsselmomente",
+    "review.noKeys": "Kein größerer Fehler. Eine solide Partie.",
+    "review.graph": "Bewertungskurve, Weiß hell",
+
     "profile.elo": "Gewertete Elo",
     "profile.graphEmpty": "Das Diagramm erscheint nach deiner ersten gewerteten Partie.",
     "profile.graphAria": "Elo-Verlauf, von {a} bis {b}",
@@ -219,7 +295,7 @@ I18N.de = {
     "profile.reset": "Profil zurücksetzen",
     "profile.resetConfirm": "Zurücksetzen bestätigen",
     "profile.resetDone": "Profil zurückgesetzt",
-    "profile.tactics": "Taktik"
+    "profile.tacticsElo": "Taktik-Elo"
   },
 
   /* opening id: [name, one-line idea] */
@@ -549,6 +625,30 @@ I18N.de = {
         "Einen schlecht verteidigten rochierten König schnell mattsetzen.",
         "Wenn deine Dame und eine andere Figur auf dasselbe Feld neben dem König zielen (oft h7 oder h2).",
         "Die Dame und der Läufer, der sie aus der Ferne deckt."
+      ],
+      hanging: [
+        "Eine gegnerische Figur ist nicht mehr gedeckt oder wird öfter angegriffen als verteidigt: Du nimmst sie.",
+        "Material gewinnen, ohne etwas zu riskieren. Unter Anfängern entscheidet das die meisten Partien.",
+        "Bei jedem Zug, noch bevor du an deinen Plan denkst: Schau, was der letzte Zug des Gegners ungedeckt gelassen hat, und prüfe dann, ob deine eigenen Figuren gedeckt sind.",
+        "Dame und Türme, die aus der Ferne viele Felder zugleich angreifen. Aber jede Figur kann es tun."
+      ],
+      mate: [
+        "Der gegnerische König hat kaum noch Fluchtfelder. Eine Folge von Schachgeboten, manchmal mit einem Opfer, führt zum Matt.",
+        "Die Partie sofort beenden, selbst mit weniger Material als der Gegner.",
+        "Wenn der gegnerische König seine schützenden Bauern verloren hat oder deine Figuren um ihn herum in der Überzahl sind. Prüfe zuerst alle möglichen Schachgebote, dann die Felder, die ihm bleiben.",
+        "Die Dame setzt matt, eine andere Figur unterstützt sie: Turm, Läufer oder Springer. Allein schafft es die Dame selten."
+      ],
+      deflection: [
+        "Eine gegnerische Figur hat eine genaue Aufgabe, etwa ein Feld oder eine andere Figur zu bewachen. Du zwingst sie, woanders hinzugehen, und was sie bewacht hat, fällt.",
+        "Den letzten Riegel einer Verteidigung sprengen, um matt zu setzen oder Material zu gewinnen.",
+        "Wenn eine einzige gegnerische Figur alles verteidigt. Frage dich: „Was passiert, wenn sie nicht mehr da ist?“ Suche dann das Schach oder den Schlagzug, der sie zum Ziehen zwingt.",
+        "Turm und Dame, deren Schachgebote und Angebote sich schwer ablehnen lassen."
+      ],
+      trapped: [
+        "Eine gegnerische Figur hat sich zu weit vorgewagt: Alle ihre Rückzugsfelder sind besetzt oder kontrolliert. Du greifst sie an, und sie kommt nicht mehr weg.",
+        "Eine ganze Figur für einen einfachen Bauern oder eine weniger wertvolle Figur gewinnen.",
+        "Wenn eine Dame, ein Läufer oder ein Springer allein in dein Lager eindringt oder am Brettrand landet. Zähle ihre Fluchtfelder, bevor du sie angreifst.",
+        "Bauern, die Ausgänge versperren und ohne Risiko angreifen, und Springer. Ein von einer Bauernkette eingesperrter Läufer ist das häufigste Opfer."
       ]
     }
   }

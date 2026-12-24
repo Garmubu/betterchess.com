@@ -12,6 +12,10 @@ const THEMES = {
   promotion: { keyPieces: 'pr' },
   removal: { keyPieces: 'bq' },
   kiss: { keyPieces: 'qb' },
+  hanging: { keyPieces: 'qr' },
+  mate: { keyPieces: 'qr' },
+  deflection: { keyPieces: 'rq' },
+  trapped: { keyPieces: 'pn' },
 };
 
 if (typeof module !== 'undefined') module.exports = THEMES;

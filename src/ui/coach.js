@@ -1,5 +1,5 @@
 /* The coach: rates the player's moves after they are played, picks the bot's moves, computes Elo.
- * It never shows the best move: it only compares the move played with the engine's lines.
+ * The better move is only named once the player has moved.
  */
 
 /* Move classes, best to worst, with their symbol. Names and comments are in i18n
@@ -87,3 +87,47 @@ function botMove(lines, elo, pos) {
 const PLACEMENT_GAMES = 10;
 const eloK = games => games < PLACEMENT_GAMES ? 48 : 32;
 const eloDelta = (score, games) => Math.round(eloK(games) * (score - 0.5));
+
+/* What rateMove needs to know about a move, read from the position before it is played.
+   prev: the previous move record ({ to, capture }), or undefined at the start. */
+function moveFacts(pos, m, prev, inBook) {
+  const to = Move.to(m), captured = Move.flag(m) === Move.EN_PASSANT ? 100 : Chess.VAL[pos.get(to) & 7];
+  const facts = {
+    uci: Chess.uci(m), inBook, fenBefore: pos.fen(),
+    legalCount: pos.legal().length,
+    pieceType: pos.get(Move.from(m)) & 7,
+    recapture: !!(prev && prev.capture && prev.to === to),
+  };
+  pos.make(m);
+  facts.sacrifice = Math.max(0, pos.see(to) - captured);
+  pos.unmake();
+  return facts;
+}
+
+/* Fills a move record with its rating: class, loss, the engine's choice when it was better, and what
+   is needed to play the position again (see Mistakes in retry.js). */
+const SHOW_BETTER = ['excellent', 'good', 'inaccuracy', 'mistake', 'miss', 'blunder'];
+function applyRating(rec, facts, pre, after, final) {
+  const r = rateMove(Object.assign({}, facts, { pre, after, final }));
+  rec.cls = r.cls;
+  rec.loss = r.loss;
+  rec.fen = facts.fenBefore;
+  rec.lines = pre.slice(0, 3);
+  delete rec.better;
+  if (SHOW_BETTER.includes(r.cls) && pre[0].uci !== facts.uci) {
+    const before = Chess.create(facts.fenBefore), best = before.fromUci(pre[0].uci);
+    if (best) rec.better = before.san(best);
+  }
+}
+
+/* Moves worth working on again, and the accuracy of a list of rated moves (null when there is none). */
+const MISTAKE_CLASSES = ['mistake', 'miss', 'blunder'];
+function averageAccuracy(moves) {
+  const counted = moves.filter(x => x.cls && x.loss !== null && x.cls !== 'book' && x.cls !== 'forced');
+  return counted.length ? Math.round(counted.reduce((sum, x) => sum + accuracy(x.loss), 0) / counted.length) : null;
+}
+function countClasses(moves) {
+  const counts = {};
+  for (const x of moves) if (x.cls) counts[x.cls] = (counts[x.cls] || 0) + 1;
+  return counts;
+}

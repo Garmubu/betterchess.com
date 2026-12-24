@@ -25,7 +25,7 @@ jobs:
         with:
           node-version: 22
       - run: npm test
-      - run: node build.js --out dist/index.html
+      - run: npm run build
       - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main'
         with:

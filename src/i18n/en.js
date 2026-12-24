@@ -9,6 +9,7 @@ I18N.en = {
     "nav.openings": "Openings",
     "nav.profile": "Profile",
     "nav.tactics": "Tactics",
+    "nav.review": "Analysis",
 
     "language": "Language",
 
@@ -19,6 +20,11 @@ I18N.en = {
     "engine.short": "Engine",
     "engine.noteSf": "Opponent and analysis: {name}, running in your browser.",
     "engine.noteMini": "Stockfish is not loaded right now. The weaker built-in engine (about 1500 at most) is filling in.",
+
+    "format.rapid": "Rapid",
+    "format.blitz": "Blitz",
+    "format.untimed": "No clock",
+    "format.bullet": "Bullet",
 
     "board.promotion": "Promotion",
     "board.cancel": "Cancel",
@@ -91,6 +97,7 @@ I18N.en = {
     "result.review": "Tap a move in the list to review the position.",
     "result.again": "Play again",
     "result.back": "Back",
+    "result.analyse": "Review the game",
 
     "lobby.rankedLabel": "Ranked · {format}",
     "lobby.record": "peak {n}",
@@ -112,9 +119,6 @@ I18N.en = {
     "lobby.coachSwitch": "Live coach",
     "lobby.format": "Time control",
     "lobby.clockSwitch": "Clock in casual games",
-    "format.rapid": "Rapid 10 min",
-    "format.blitz": "Blitz 3 min",
-    "format.untimed": "No clock",
     "lobby.customBtn": "Start the game",
 
     "openings.daily": "Opening of the day",
@@ -124,10 +128,15 @@ I18N.en = {
     "openings.doneCount": "{a} / {b} completed",
     "openings.withWhite": "As White",
     "openings.withBlack": "As Black",
-    "openings.moves": "{n} moves",
     "openings.ok": "completed ×{n}",
     "openings.retry": "to review",
     "openings.new": "new",
+    "openings.mainLine": "Main line",
+    "openings.lines": "{a} / {b} lines",
+    "openings.pickLine": "Line to train",
+    "openings.due": ["{n} line to review", "{n} lines to review"],
+    "openings.dueText": "A line you missed comes back right away. A line you know comes back later and later: 1, 3, 7, 16 days…",
+    "openings.dueBtn": "Review",
 
     "drill.good": "Well played: {san}",
     "drill.wrong": "{san} is not the move of this line. Try again.",
@@ -147,9 +156,12 @@ I18N.en = {
     "drill.showLine": "See the whole line",
     "drill.restart": "Restart",
     "drill.quit": "Quit",
+    "drill.checking": "{san}… checking",
+    "drill.nextLine": "Next line",
+    "drill.nextReview": "Next line to review",
 
     "tactics.daily": "Tactic of the day",
-    "tactics.intro": "Every puzzle starts from a middlegame position. Find the winning line, then read why it works.",
+    "tactics.intro": "Pick a pattern, read why it works, then practise it at your level.",
     "tactics.solve": "Solve",
     "tactics.themes": "Themes",
     "tactics.count": "{a} / {b} solved",
@@ -172,6 +184,20 @@ I18N.en = {
     "tactics.theme": "Theme: {th}",
     "tactics.next": "Next puzzle",
     "tactics.list": "All puzzles",
+    "tactics.prompt": "Find the winning continuation.",
+    "tactics.bankPuzzle": "Puzzle {id}",
+    "tactics.ratedLabel": "Rated puzzles",
+    "tactics.ratedLine": "{n} played<br>peak {best}",
+    "tactics.ratedText": "Positions from real games, picked at your level. One mistake or one hint and the puzzle is lost.",
+    "tactics.ratedBtn": "Solve a rated puzzle",
+    "tactics.due": ["{n} puzzle to review", "{n} puzzles to review"],
+    "tactics.dueText": "The puzzles you missed come back here until you find them without help.",
+    "tactics.dueBtn": "Review",
+    "tactics.practise": "Practise this pattern",
+    "tactics.newElo": "Puzzle Elo: <b>{elo}</b>",
+    "tactics.rating": "level {n}",
+    "tactics.reviewDone": "Review finished",
+    "tactics.bankError": "The puzzles could not be loaded. Check your connection and try again.",
 
     "theme.fork": "Fork",
     "theme.pin": "Pin",
@@ -184,6 +210,10 @@ I18N.en = {
     "theme.promotion": "Promotion",
     "theme.removal": "Removing the defender",
     "theme.kiss": "Kiss of death",
+    "theme.hanging": "Hanging piece",
+    "theme.mate": "Mating attack",
+    "theme.deflection": "Deflection",
+    "theme.trapped": "Trapped piece",
 
     "tag.attack": "Aggressive",
     "tag.sharp": "Sharp",
@@ -205,6 +235,52 @@ I18N.en = {
     "learn.why": "What it is for",
     "learn.when": "When to look for it",
 
+    "retry.title": "Replay your blunder",
+    "retry.home": "Your mistakes, a second chance",
+    "retry.homeText": "The site keeps the positions where you went wrong and brings them back until you find something better.",
+    "retry.start": ["Replay {n} mistake", "Replay {n} mistakes"],
+    "retry.later": ["Nothing to review today. {n} position will come back in the next few days.", "Nothing to review today. {n} positions will come back in the next few days."],
+    "retry.none": "Play a game: your mistakes will show up here.",
+    "retry.left": ["{n} position", "{n} positions"],
+    "retry.goal": "Find something better",
+    "retry.played": "In this position you played {san} ({cls}).",
+    "retry.prompt": "Several moves may do.",
+    "retry.good": "Much better: {san}",
+    "retry.wrong": "{san} is not enough. There is better.",
+    "retry.clean": "Found at the first try.",
+    "retry.found": "Found. This position will come back.",
+    "retry.best": "The engine's choice was {san}.",
+    "retry.next": "Next mistake",
+    "retry.skip": "Skip",
+    "retry.back": "Finish",
+
+    "review.title": "Analysis",
+    "review.start": "Step through the moves with the arrows, or tap the curve to jump to a moment.",
+    "review.importLabel": "Import",
+    "review.import": "Analyse a game played elsewhere",
+    "review.importText": "Paste the PGN of the game here. On chess.com: Share, then PGN. On Lichess: the \"FEN & PGN\" tab.",
+    "review.analyse": "Analyse",
+    "review.file": "Open a file",
+    "review.empty": "No move found in this text. A PGN is needed, with moves such as \"1. e4 e5\".",
+    "review.illegal": "The move {san}, number {n}, is not possible in this game. The PGN is probably incomplete.",
+    "review.several": "{n} games in this file: the first one is open.",
+    "review.copied": "PGN copied",
+    "review.side": "Which side were you?",
+    "review.sideText": "Your mistakes will be kept so that you can replay them.",
+    "review.first": "Start",
+    "review.back": "Previous move",
+    "review.forward": "Next move",
+    "review.last": "End",
+    "review.flip": "Flip board",
+    "review.copy": "Copy PGN",
+    "review.save": "Download PGN",
+    "review.close": "Close",
+    "review.accuracy": "Accuracy",
+    "review.progress": "Analysis: {a} / {b} moves",
+    "review.keys": "Key moments",
+    "review.noKeys": "No serious mistake. A solid game.",
+    "review.graph": "Evaluation curve, White in light",
+
     "profile.elo": "Ranked Elo",
     "profile.graphEmpty": "The chart appears after your first ranked game.",
     "profile.graphAria": "Elo over time, from {a} to {b}",
@@ -219,7 +295,7 @@ I18N.en = {
     "profile.reset": "Reset profile",
     "profile.resetConfirm": "Confirm reset",
     "profile.resetDone": "Profile reset",
-    "profile.tactics": "Tactics"
+    "profile.tacticsElo": "Puzzle Elo"
   },
 
   /* opening id: [name, one-line idea] */
@@ -549,6 +625,30 @@ I18N.en = {
         "Mate a poorly defended castled king fast.",
         "When your queen and another piece aim at the same square next to the king (often h7 or h2).",
         "The queen, and the bishop supporting it from afar."
+      ],
+      hanging: [
+        "An enemy piece is no longer defended, or is attacked more times than it is defended: you take it.",
+        "Winning material without any risk. Among beginners, this is what decides most games.",
+        "On every move, before even thinking about your plan: look at what the opponent's last move left undefended, then check that your own pieces are protected.",
+        "The queen and the rooks, which attack many squares from afar. But any piece will do."
+      ],
+      mate: [
+        "The enemy king has almost no escape squares left. A series of checks, sometimes with a sacrifice, leads to mate.",
+        "Ending the game on the spot, even with less material than the opponent.",
+        "When the enemy king has lost its shield of pawns or your pieces outnumber its defenders. Look at every possible check first, then at the squares it has left.",
+        "The queen gives mate, another piece supports her: rook, bishop or knight. The queen rarely manages alone."
+      ],
+      deflection: [
+        "An enemy piece has a precise job, such as guarding a square or another piece. You force it to go elsewhere, and what it was guarding falls.",
+        "Breaking the last lock of a defence, to give mate or win material.",
+        "When a single enemy piece is defending everything. Ask yourself: \"What happens if it is not there any more?\" Then look for the check or the capture that forces it to move.",
+        "The rook and the queen, whose checks and offers are hard to refuse."
+      ],
+      trapped: [
+        "An enemy piece ventured too far: all its retreat squares are occupied or controlled. You attack it, and it cannot get away.",
+        "Winning a whole piece for a mere pawn or a less valuable piece.",
+        "When a queen, a bishop or a knight enters your camp alone or ends up on the edge of the board. Count its escape squares before attacking it.",
+        "Pawns, which close the exits and attack without risking anything, and knights. A bishop shut in by a pawn chain is the most common victim."
       ]
     }
   }

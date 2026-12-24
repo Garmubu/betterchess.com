@@ -1,17 +1,19 @@
-/* Engine access. Stockfish (stockfish.js 10, GPLv3) is loaded from a CDN inside a Web Worker;
- * if every CDN fails, or Stockfish stops answering, the built-in engine of core.js takes over,
- * itself running in a worker built from ChessLib's source.
+/* Engine access. Stockfish 19 (the "lite" single-threaded build, GPLv3) ships with the site in
+ * vendor/stockfish and runs in a Web Worker. While it loads, or if it cannot, the built-in engine
+ * of core.js takes over, itself running in a worker built from ChessLib's source.
  *
- * analyse(fen, { multipv }) → Promise of [{ uci, cp, mate, depth }], best first, scores from the
- * side to move's view. Requests are queued: one analysis at a time.
+ * analyse(fen, { multipv, movetime }) → Promise of [{ uci, cp, mate, depth }], best first, scores
+ * from the side to move's view. Requests are queued: one analysis at a time.
  */
-const STOCKFISH_URLS = [
-  'https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js',
-  'https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js',
-  'https://unpkg.com/stockfish.js@10.0.2/stockfish.js',
+const STOCKFISH_FILE = 'stockfish-19-lite-single';
+const STOCKFISH_LOCAL = 'vendor/stockfish/' + STOCKFISH_FILE;
+/* a page opened as a plain file (file://) cannot start a worker from the disk: use a public copy */
+const STOCKFISH_CDN = [
+  'https://cdn.jsdelivr.net/npm/stockfish@19.0.2/bin/' + STOCKFISH_FILE,
+  'https://unpkg.com/stockfish@19.0.2/bin/' + STOCKFISH_FILE,
 ];
 const STOCKFISH_LOAD_TIMEOUT = 25000;
-const STOCKFISH_MOVE_TIMEOUT = 9000;
+const DEFAULT_MOVETIME = 800;
 
 const Engine = {
   kind: 'builtin', // 'stockfish' once loaded
@@ -23,16 +25,17 @@ const Engine = {
   queue: Promise.resolve(),
 
   get name() {
-    return this.kind === 'stockfish' ? (this.sfName || 'Stockfish').split(' by ')[0] : t('engine.builtin');
+    return this.kind === 'stockfish' ? this.sfName || 'Stockfish' : t('engine.builtin');
   },
 
-  workerFrom(source) {
-    return new Worker(URL.createObjectURL(new Blob([source], { type: 'text/javascript' })));
+  workerFrom(source, hash) {
+    return new Worker(URL.createObjectURL(new Blob([source], { type: 'text/javascript' })) + (hash || ''));
   },
 
   init() {
     this.startBuiltin();
-    this.loadStockfish();
+    const sources = /^https?:$/.test(location.protocol) ? [null] : [];
+    this.loadStockfish(sources.concat(STOCKFISH_CDN));
   },
 
   startBuiltin() {
@@ -52,49 +55,45 @@ const Engine = {
     } catch (e) { this.builtin = null; }
   },
 
-  loadStockfish() {
-    /* the worker tries each URL; stockfish.js either installs its own onmessage
-       or exposes a STOCKFISH() factory that we wire up */
-    const source = 'var ok=false,urls=' + JSON.stringify(STOCKFISH_URLS) + ';' +
-      'for(var i=0;i<urls.length&&!ok;i++){try{importScripts(urls[i]);ok=true}catch(e){}}' +
-      'if(ok&&typeof onmessage!=="function"&&typeof STOCKFISH==="function"){' +
-      'var sf=STOCKFISH();sf.onmessage=function(l){postMessage(typeof l==="string"?l:l.data)};onmessage=function(e){sf.postMessage(e.data)}}' +
-      'postMessage(ok?"__loaded":"__fail");';
+  /* tries the sources one after the other; null is the copy shipped with the site */
+  loadStockfish([source, ...others]) {
+    if (source === undefined) return App.paintEngine();
+    let worker;
     try {
-      const w = this.workerFrom(source);
-      const fail = () => { clearTimeout(timer); try { w.terminate(); } catch (e) {} App.paintEngine(); };
-      const timer = setTimeout(fail, STOCKFISH_LOAD_TIMEOUT);
-      w.onerror = fail;
-      w.onmessage = e => {
-        const line = e.data;
-        if (typeof line !== 'string') return;
-        if (line === '__fail') fail();
-        else if (line === '__loaded') w.postMessage('uci');
-        else if (line.startsWith('id name')) this.sfName = line.slice(8).trim();
-        else if (line.includes('uciok')) {
-          clearTimeout(timer);
-          w.onerror = null;
-          w.postMessage('setoption name Hash value 16');
-          w.postMessage('ucinewgame');
-          this.sf = w;
-          this.kind = 'stockfish';
-          App.paintEngine();
-        }
-      };
-    } catch (e) { /* workers unavailable: built-in engine only */ }
+      worker = source === null ? new Worker(STOCKFISH_LOCAL + '.js')
+        /* the script reads the address of its .wasm file after the "#" */
+        : this.workerFrom('importScripts(' + JSON.stringify(source + '.js') + ')', '#' + encodeURIComponent(source + '.wasm'));
+    } catch (e) { return this.loadStockfish(others); }
+
+    const fail = () => { clearTimeout(timer); worker.terminate(); worker.onerror = worker.onmessage = null; this.loadStockfish(others); };
+    const timer = setTimeout(fail, STOCKFISH_LOAD_TIMEOUT);
+    worker.onerror = fail;
+    worker.onmessage = e => {
+      const line = String(e.data);
+      if (line.startsWith('id name')) this.sfName = line.slice(8).replace(/ (Lite|WASM)\b/g, '').trim();
+      if (!line.startsWith('uciok')) return;
+      clearTimeout(timer);
+      worker.onerror = null;
+      worker.postMessage('setoption name Hash value 32');
+      this.sf = worker;
+      this.kind = 'stockfish';
+      App.paintEngine();
+    };
+    worker.postMessage('uci');
   },
 
-  analyse(fen, o) {
-    const run = () => this.kind === 'stockfish' ? this.runStockfish(fen, o || {}) : this.runBuiltin(fen, o || {});
+  analyse(fen, options) {
+    const o = Object.assign({ multipv: 1, movetime: DEFAULT_MOVETIME }, options);
+    const run = () => this.kind === 'stockfish' ? this.runStockfish(fen, o) : this.runBuiltin(fen, o);
     const p = this.queue.then(run, run);
     this.queue = p.catch(() => {});
     return p;
   },
 
   runBuiltin(fen, o) {
-    const opt = { multipv: o.multipv || 1, depth: 6, movetime: 650 };
+    const opt = { multipv: o.multipv, depth: 6, movetime: Math.min(o.movetime, 650) };
     /* without workers, search on the main thread with a shorter budget */
-    const inline = () => Chess.create(fen).think(Object.assign({}, opt, { movetime: 300, depth: 4 }));
+    const inline = () => Chess.create(fen).think(Object.assign({}, opt, { movetime: Math.min(o.movetime, 300), depth: 4 }));
     if (!this.builtin) return sleep(20).then(inline);
     return new Promise(resolve => {
       const id = ++this.nextId;
@@ -112,30 +111,26 @@ const Engine = {
         if (done) return;
         done = true;
         this.kind = 'builtin';
-        try { w.terminate(); } catch (e) {}
+        w.terminate();
         App.paintEngine();
         resolve(this.runBuiltin(fen, o));
-      }, STOCKFISH_MOVE_TIMEOUT);
+      }, o.movetime + 8000);
 
       w.onmessage = e => {
-        const line = e.data;
-        if (typeof line !== 'string' || done) return;
+        const line = String(e.data);
+        if (done) return;
         if (line.startsWith('info') && line.includes(' pv ')) {
           const info = parseInfo(line);
           if (info) lines[info.multipv] = info;
         } else if (line.startsWith('bestmove')) {
           done = true;
           clearTimeout(deadline);
-          let out = Object.keys(lines).sort((a, b) => a - b).map(k => lines[k]).filter(x => x.uci);
-          const best = line.split(' ')[1];
-          if (!out.length && best && best !== '(none)') out = [{ uci: best, cp: 0, mate: null, depth: 0 }];
-          out.sort((a, b) => b.cp - a.cp);
-          resolve(out);
+          resolve(Object.values(lines).sort((a, b) => b.cp - a.cp));
         }
       };
-      w.postMessage('setoption name MultiPV value ' + (o.multipv || 1));
+      w.postMessage('setoption name MultiPV value ' + o.multipv);
       w.postMessage('position fen ' + fen);
-      w.postMessage('go depth 14 movetime 800');
+      w.postMessage('go depth 18 movetime ' + o.movetime);
     });
   },
 };
@@ -146,7 +141,7 @@ function parseInfo(line) {
   const words = line.split(' ');
   const after = k => { const i = words.indexOf(k); return i < 0 ? null : words[i + 1]; };
   const si = words.indexOf('score');
-  if (si < 0) return null;
+  if (si < 0 || words.includes('upperbound') || words.includes('lowerbound')) return null;
   const v = +words[si + 2], mate = words[si + 1] === 'mate' ? v : null;
   const cp = mate === null ? v : (mate > 0 ? 10000 - mate * 10 : -10000 - mate * 10);
   return { multipv: +(after('multipv') || 1), uci: after('pv'), cp, mate, depth: +(after('depth') || 0) };

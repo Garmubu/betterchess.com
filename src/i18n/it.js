@@ -9,6 +9,7 @@ I18N.it = {
     "nav.openings": "Aperture",
     "nav.profile": "Profilo",
     "nav.tactics": "Tattica",
+    "nav.review": "Analisi",
 
     "language": "Lingua",
 
@@ -19,6 +20,11 @@ I18N.it = {
     "engine.short": "Motore",
     "engine.noteSf": "Avversario e analisi: {name}, nel tuo browser.",
     "engine.noteMini": "Stockfish non è caricato per ora. Il motore integrato, più debole (circa 1500 al massimo), lo sostituisce.",
+
+    "format.rapid": "Rapid",
+    "format.blitz": "Blitz",
+    "format.untimed": "Senza orologio",
+    "format.bullet": "Bullet",
 
     "board.promotion": "Promozione",
     "board.cancel": "Annulla",
@@ -91,6 +97,7 @@ I18N.it = {
     "result.review": "Tocca una mossa nella lista per rivedere la posizione.",
     "result.again": "Rigioca",
     "result.back": "Indietro",
+    "result.analyse": "Analizza la partita",
 
     "lobby.rankedLabel": "Classificata · {format}",
     "lobby.record": "record {n}",
@@ -112,9 +119,6 @@ I18N.it = {
     "lobby.coachSwitch": "Allenatore in diretta",
     "lobby.format": "Cadenza",
     "lobby.clockSwitch": "Orologio nelle partite amichevoli",
-    "format.rapid": "Rapid 10 min",
-    "format.blitz": "Blitz 3 min",
-    "format.untimed": "Senza orologio",
     "lobby.customBtn": "Avvia la partita",
 
     "openings.daily": "Apertura del giorno",
@@ -124,10 +128,15 @@ I18N.it = {
     "openings.doneCount": "{a} / {b} superate",
     "openings.withWhite": "Con il Bianco",
     "openings.withBlack": "Con il Nero",
-    "openings.moves": "{n} mosse",
     "openings.ok": "superata ×{n}",
     "openings.retry": "da ripassare",
     "openings.new": "nuova",
+    "openings.mainLine": "Linea principale",
+    "openings.lines": "{a} / {b} linee",
+    "openings.pickLine": "Linea da allenare",
+    "openings.due": ["{n} linea da ripassare", "{n} linee da ripassare"],
+    "openings.dueText": "Una linea sbagliata torna subito. Una linea riuscita torna sempre più tardi: 1, 3, 7, 16 giorni…",
+    "openings.dueBtn": "Ripassa",
 
     "drill.good": "Ben giocato: {san}",
     "drill.wrong": "{san} non è la mossa di questa linea. Riprova.",
@@ -147,9 +156,12 @@ I18N.it = {
     "drill.showLine": "Vedi tutta la linea",
     "drill.restart": "Ricomincia",
     "drill.quit": "Esci",
+    "drill.checking": "{san}… verifica in corso",
+    "drill.nextLine": "Linea successiva",
+    "drill.nextReview": "Prossima linea da ripassare",
 
     "tactics.daily": "Tattica del giorno",
-    "tactics.intro": "Ogni esercizio parte da una posizione di mediogioco. Trova la continuazione vincente, poi leggi perché funziona.",
+    "tactics.intro": "Scegli un motivo, leggi perché funziona, poi allenati al tuo livello.",
     "tactics.solve": "Risolvi",
     "tactics.themes": "Temi",
     "tactics.count": "{a} / {b} risolti",
@@ -172,6 +184,20 @@ I18N.it = {
     "tactics.theme": "Tema: {th}",
     "tactics.next": "Esercizio successivo",
     "tactics.list": "Tutti gli esercizi",
+    "tactics.prompt": "Trova la continuazione vincente.",
+    "tactics.bankPuzzle": "Esercizio {id}",
+    "tactics.ratedLabel": "Tattiche classificate",
+    "tactics.ratedLine": "{n} giocate<br>record {best}",
+    "tactics.ratedText": "Posizioni tratte da partite reali, scelte al tuo livello. Un errore o un indizio e l'esercizio è perso.",
+    "tactics.ratedBtn": "Risolvi un esercizio classificato",
+    "tactics.due": ["{n} esercizio da ripassare", "{n} esercizi da ripassare"],
+    "tactics.dueText": "Gli esercizi sbagliati tornano qui finché non li risolvi senza aiuto.",
+    "tactics.dueBtn": "Ripassa",
+    "tactics.practise": "Allenati su questo motivo",
+    "tactics.newElo": "Elo tattico: <b>{elo}</b>",
+    "tactics.rating": "livello {n}",
+    "tactics.reviewDone": "Ripasso finito",
+    "tactics.bankError": "Impossibile caricare gli esercizi. Controlla la connessione e riprova.",
 
     "theme.fork": "Forchetta",
     "theme.pin": "Inchiodatura",
@@ -184,6 +210,10 @@ I18N.it = {
     "theme.promotion": "Promozione",
     "theme.removal": "Eliminazione del difensore",
     "theme.kiss": "Matto del bacio",
+    "theme.hanging": "Pezzo indifeso",
+    "theme.mate": "Attacco di matto",
+    "theme.deflection": "Deviazione",
+    "theme.trapped": "Pezzo intrappolato",
 
     "tag.attack": "Aggressiva",
     "tag.sharp": "Tagliente",
@@ -205,6 +235,52 @@ I18N.it = {
     "learn.why": "A cosa serve",
     "learn.when": "Quando cercarla",
 
+    "retry.title": "Rigioca il tuo errore",
+    "retry.home": "I tuoi errori, una seconda possibilità",
+    "retry.homeText": "Il sito conserva le posizioni in cui hai sbagliato e te le ripropone finché non trovi di meglio.",
+    "retry.start": ["Rigioca {n} errore", "Rigioca {n} errori"],
+    "retry.later": ["Niente da ripassare oggi. {n} posizione tornerà nei prossimi giorni.", "Niente da ripassare oggi. {n} posizioni torneranno nei prossimi giorni."],
+    "retry.none": "Gioca una partita: i tuoi errori arriveranno qui.",
+    "retry.left": ["{n} posizione", "{n} posizioni"],
+    "retry.goal": "Trova di meglio",
+    "retry.played": "In questa posizione hai giocato {san} ({cls}).",
+    "retry.prompt": "Più mosse possono andare bene.",
+    "retry.good": "Molto meglio: {san}",
+    "retry.wrong": "{san} non basta. C'è di meglio.",
+    "retry.clean": "Trovata al primo colpo.",
+    "retry.found": "Trovata. Questa posizione tornerà.",
+    "retry.best": "La scelta del motore era {san}.",
+    "retry.next": "Errore successivo",
+    "retry.skip": "Salta",
+    "retry.back": "Fine",
+
+    "review.title": "Analisi",
+    "review.start": "Avanza mossa per mossa con le frecce, o tocca la curva per andare dritto a un momento.",
+    "review.importLabel": "Importa",
+    "review.import": "Analizza una partita giocata altrove",
+    "review.importText": "Incolla qui il PGN della partita. Su chess.com: Condividi, poi PGN. Su Lichess: scheda «FEN & PGN».",
+    "review.analyse": "Analizza",
+    "review.file": "Apri un file",
+    "review.empty": "Nessuna mossa trovata in questo testo. Serve un PGN, con mosse come «1. e4 e5».",
+    "review.illegal": "La mossa {san}, numero {n}, non è possibile in questa partita. Il PGN è probabilmente incompleto.",
+    "review.several": "{n} partite in questo file: è aperta la prima.",
+    "review.copied": "PGN copiato",
+    "review.side": "Da che parte giocavi?",
+    "review.sideText": "I tuoi errori saranno conservati per poterli rigiocare.",
+    "review.first": "Inizio",
+    "review.back": "Mossa precedente",
+    "review.forward": "Mossa successiva",
+    "review.last": "Fine",
+    "review.flip": "Gira",
+    "review.copy": "Copia PGN",
+    "review.save": "Scarica PGN",
+    "review.close": "Chiudi",
+    "review.accuracy": "Precisione",
+    "review.progress": "Analisi: {a} / {b} mosse",
+    "review.keys": "Momenti chiave",
+    "review.noKeys": "Nessun errore importante. Partita solida.",
+    "review.graph": "Curva della valutazione, il Bianco in chiaro",
+
     "profile.elo": "Elo classificato",
     "profile.graphEmpty": "Il grafico appare dopo la tua prima partita classificata.",
     "profile.graphAria": "Andamento dell'Elo, da {a} a {b}",
@@ -219,7 +295,7 @@ I18N.it = {
     "profile.reset": "Azzera il profilo",
     "profile.resetConfirm": "Conferma l'azzeramento",
     "profile.resetDone": "Profilo azzerato",
-    "profile.tactics": "Tattica"
+    "profile.tacticsElo": "Elo tattico"
   },
 
   /* opening id: [name, one-line idea] */
@@ -549,6 +625,30 @@ I18N.it = {
         "Dare matto in fretta a un re arroccato mal difeso.",
         "Quando la tua donna e un altro pezzo puntano sulla stessa casa vicino al re (spesso h7 o h2).",
         "La donna, e l'alfiere che la sostiene da lontano."
+      ],
+      hanging: [
+        "Un pezzo avversario non è più difeso, o è attaccato più volte di quante sia difeso: lo catturi.",
+        "Guadagnare materiale senza rischi. Tra i principianti è ciò che decide la maggior parte delle partite.",
+        "A ogni mossa, prima ancora di pensare al tuo piano: guarda che cosa ha lasciato indifeso l'ultima mossa avversaria, poi controlla che i tuoi pezzi siano protetti.",
+        "La Donna e le Torri, che attaccano da lontano molte case insieme. Ma va bene qualsiasi pezzo."
+      ],
+      mate: [
+        "Al Re avversario non restano quasi più case di fuga. Una serie di scacchi, a volte con un sacrificio, lo porta al matto.",
+        "Chiudere subito la partita, anche con meno materiale dell'avversario.",
+        "Quando il Re avversario ha perso i pedoni che lo proteggevano o i tuoi pezzi intorno a lui sono più numerosi. Guarda prima tutti gli scacchi possibili, poi le case che gli restano.",
+        "La Donna dà matto, un altro pezzo la sostiene: Torre, Alfiere o Cavallo. Da sola la Donna ci riesce di rado."
+      ],
+      deflection: [
+        "Un pezzo avversario ha un compito preciso, per esempio sorvegliare una casa o un altro pezzo. Lo costringi ad andare altrove e ciò che sorvegliava cade.",
+        "Far saltare l'ultima serratura di una difesa, per dare matto o guadagnare materiale.",
+        "Quando un solo pezzo avversario difende tutto. Chiediti: «Che cosa succede se non c'è più?» e cerca lo scacco o la cattura che lo obbliga a muoversi.",
+        "La Torre e la Donna, i cui scacchi e le cui offerte sono difficili da rifiutare."
+      ],
+      trapped: [
+        "Un pezzo avversario si è spinto troppo lontano: tutte le sue case di ritirata sono occupate o controllate. Lo attacchi e non può più scappare.",
+        "Guadagnare un pezzo intero in cambio di un semplice pedone o di un pezzo di minor valore.",
+        "Quando una Donna, un Alfiere o un Cavallo entra da solo nel tuo campo o finisce sul bordo della scacchiera. Conta le sue case di fuga prima di attaccarlo.",
+        "I pedoni, che chiudono le uscite e attaccano senza rischiare nulla, e i Cavalli. Un Alfiere rinchiuso da una catena di pedoni è la vittima più frequente."
       ]
     }
   }
