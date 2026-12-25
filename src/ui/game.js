@@ -197,7 +197,8 @@ const Game = {
     if (g.moves.length >= 2 || g.mode === 'ranked') Store.addGame(g.entry);
     if (this.current === g) {
       this.paint();
-      setTimeout(() => Sound.play({ w: 'win', l: 'lose', d: 'draw' }[g.result]), end.reason === 'mate' ? 1100 : 60);
+      /* checkmate has its own sound, played with the move: no tune on top of it */
+      if (end.reason !== 'mate') setTimeout(() => Sound.play({ w: 'win', l: 'lose', d: 'draw' }[g.result]), 60);
     }
   },
 

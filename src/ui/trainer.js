@@ -91,8 +91,8 @@ const Trainer = {
     tr.clean = !tr.errors && !tr.helped;
     tr.screen.finished(tr);
     tr.screen.paint();
-    const mated = tr.pos.inCheck() && !tr.pos.legal().length; // let the mate sound play first
-    setTimeout(() => Sound.play(tr.clean ? 'win' : 'draw'), mated ? 650 : 250);
+    const mated = tr.pos.inCheck() && !tr.pos.legal().length; // checkmate has its own sound
+    if (!mated) setTimeout(() => Sound.play(tr.clean ? 'win' : 'draw'), 250);
   },
 
   hint(tr) {

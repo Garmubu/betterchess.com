@@ -4,7 +4,8 @@
  * a few inharmonic resonances that die within a few hundredths of a second (the higher, the faster),
  * and the low thump of the board underneath. Each hit is computed once into a buffer, then played with
  * a slightly different pitch and strength every time, so that a series of moves never sounds mechanical.
- * Signals (check, end of the game…) are soft mallet notes. Everything goes through a small room reverb.
+ * Check and checkmate are harder blows of the same family; the other signals (promotion, end of the
+ * game…) are soft mallet notes. Everything goes through a small room reverb.
  *
  * Browsers only allow audio after a user gesture, hence wake() on the first pointer press.
  */
@@ -54,10 +55,11 @@ const Sound = {
     return buf;
   },
 
-  /* o: freq of the main resonance, click (contact noise), thump (board), ring (decay multiplier) */
+  /* o: freq of the main resonance, click (contact noise), thump (board), ring (decay multiplier),
+     deep (how long the thump lasts, 1 by default) */
   woodBuffer(name, o) {
     if (this.buffers[name]) return this.buffers[name];
-    const rate = this.ctx.sampleRate, n = Math.floor(rate * .3), buf = this.ctx.createBuffer(1, n, rate), d = buf.getChannelData(0);
+    const deep = o.deep || 1, rate = this.ctx.sampleRate, n = Math.floor(rate * .3 * deep), buf = this.ctx.createBuffer(1, n, rate), d = buf.getChannelData(0);
     let noise = 0, phase = 0, peak = 0;
     for (let i = 0; i < n; i++) {
       const t = i / rate;
@@ -65,8 +67,8 @@ const Sound = {
       for (const [ratio, level, decay] of WOOD_MODES) v += level * Math.sin(2 * Math.PI * o.freq * ratio * t) * Math.exp(-t / (decay * o.ring));
       noise += ((Math.random() * 2 - 1) - noise) * .7;
       v += o.click * noise * Math.exp(-t / .0016);
-      phase += 2 * Math.PI * (92 + 85 * Math.exp(-t / .010)) / rate; // the board's thump drops in pitch
-      v += o.thump * Math.sin(phase) * Math.exp(-t / .048);
+      phase += 2 * Math.PI * (92 / Math.sqrt(deep) + 85 * Math.exp(-t / (.010 * deep))) / rate; // the board's thump drops in pitch
+      v += o.thump * Math.sin(phase) * Math.exp(-t / (.048 * deep));
       d[i] = v * Math.min(1, t / .0006);
       peak = Math.max(peak, Math.abs(d[i]));
     }
@@ -80,13 +82,16 @@ const Sound = {
     land: { freq: 420, click: .9, thump: 1.1, ring: 1.15 },  // the capturing piece settles
     tick: { freq: 900, click: .6, thump: 0, ring: .6 },
     dull: { freq: 200, click: .1, thump: .9, ring: .8 },
+    strike: { freq: 590, click: 1.7, thump: .6, ring: 1.15 },        // a piece put down with force
+    snap: { freq: 1130, click: .9, thump: 0, ring: 1.9 },            // the hard, bright edge of that blow
+    slam: { freq: 235, click: 1, thump: 1.6, ring: 2.2, deep: 3.2 }, // the whole board answers
   },
 
-  /* a hit, at time `at`, of volume vol; pan from -1 (left) to 1 (right) */
-  wood(at, name, vol, pan) {
+  /* a hit, at time `at`, of volume vol; pan from -1 (left) to 1 (right); pitch multiplies the frequencies */
+  wood(at, name, vol, pan, pitch) {
     const c = this.ctx, src = c.createBufferSource(), gain = c.createGain(), side = c.createStereoPanner();
     src.buffer = this.woodBuffer(name, this.woods[name]);
-    src.playbackRate.value = .965 + Math.random() * .07;
+    src.playbackRate.value = (pitch || 1) * (.965 + Math.random() * .07);
     gain.gain.value = vol * (.9 + Math.random() * .2);
     side.pan.value = pan || 0;
     src.connect(gain); gain.connect(side); side.connect(this.out);
@@ -106,6 +111,24 @@ const Sound = {
       osc.start(at); osc.stop(at + len * decay + .05);
     }
   },
+  /* a forceful blow: body and bright edge together */
+  blow(at, vol, pitch) { this.wood(at, 'strike', vol, 0, pitch); this.wood(at, 'snap', vol * .55, 0, pitch); },
+  /* a low, slowly fading resonance under the last blow of the game */
+  resonance(at, freqs, len, vol) {
+    const c = this.ctx;
+    for (const [i, freq] of freqs.entries()) {
+      for (const detune of [-3, 3]) { // two close voices: the sound breathes instead of being static
+        const osc = c.createOscillator(), gain = c.createGain(), level = vol / (1 + i * .6);
+        osc.frequency.value = freq;
+        osc.detune.value = detune;
+        gain.gain.setValueAtTime(0, at);
+        gain.gain.linearRampToValueAtTime(level, at + .012);
+        gain.gain.exponentialRampToValueAtTime(.0001, at + len / (1 + i * .25));
+        osc.connect(gain); gain.connect(this.out);
+        osc.start(at); osc.stop(at + len + .05);
+      }
+    }
+  },
   melody(at, notes, step, len, vol) { notes.forEach((f, i) => this.note(at + i * step, f, len, vol)); },
 
   /* name → recipe; `at` is the start time */
@@ -114,8 +137,8 @@ const Sound = {
     capture(at) { this.wood(at, 'clack', .55); this.wood(at + .055, 'land', .72); },
     castle(at) { this.wood(at, 'place', .58, -.25); this.wood(at + .125, 'land', .6, .25); },
     promote(at) { this.wood(at, 'place', .6); this.melody(at + .06, [784, 988, 1175], .075, .45, .13); },
-    check(at) { this.wood(at, 'place', .66); this.melody(at + .045, [659, 988], .085, .4, .17); },
-    mate(at) { this.wood(at, 'clack', .5); this.wood(at + .05, 'land', .8); this.melody(at + .1, [220, 330, 440], .07, 1.1, .2); },
+    check(at) { this.blow(at, .56, .94); this.blow(at + .085, .88, 1.12); },
+    mate(at) { this.blow(at, .5); this.blow(at + .095, .62, .84); this.wood(at + .095, 'slam', .85); this.resonance(at + .1, [98, 147, 196, 294], 1.7, .085); },
     premove(at) { this.wood(at, 'tick', .22); },
     wrong(at) { this.wood(at, 'dull', .5); this.wood(at + .1, 'dull', .38); },
     start(at) { this.wood(at, 'place', .4, -.2); this.wood(at + .1, 'place', .45, .2); this.note(at + .19, 587, .5, .11); },
